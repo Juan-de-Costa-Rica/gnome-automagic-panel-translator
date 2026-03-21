@@ -83,7 +83,8 @@ const TranslatorIndicator = GObject.registerClass(
          *
          * Creates:
          * - Header with title and settings button
-         * - Secondary language selector buttons
+         * - Clickable source text preview (translate trigger)
+         * - Secondary language cycling indicator
          * - Translation result display with scrolling support
          * - Copied indicator
          *
@@ -173,14 +174,25 @@ const TranslatorIndicator = GObject.registerClass(
 
             box.add_child(this._sourcePreviewBox);
 
-            // Secondary language buttons row
-            this._langButtonsBox = new St.BoxLayout({
-                style: 'margin-bottom: 10px; spacing: 5px;',
+            // Secondary language indicator — click to cycle through configured languages
+            this._langIndicator = new St.Button({
+                style_class: 'automagic-lang-indicator',
+                x_align: Clutter.ActorAlign.END,
+                x_expand: true,
+                can_focus: true,
             });
 
-            this._langButtons = {};
+            this._langIndicatorLabel = new St.Label({
+                text: '',
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            this._langIndicator.set_child(this._langIndicatorLabel);
 
-            box.add_child(this._langButtonsBox);
+            this._langIndicator.connect('clicked', () => {
+                this._cycleSecondaryLanguage();
+            });
+
+            box.add_child(this._langIndicator);
 
             // Copied indicator (initially hidden, shown inside result area)
             this._copiedIndicator = new St.Label({
@@ -242,108 +254,72 @@ const TranslatorIndicator = GObject.registerClass(
             }
             this._currentSecondaryLang = this._settings.get_string('last-used-language');
 
-            // Build language buttons dynamically from settings
-            this._rebuildLanguageButtons();
+            // Build language list from settings
+            this._rebuildLanguageList();
 
             // Watch for language settings changes
             this._availableLangsChangedId = this._settings.connect('changed::available-languages', () => {
-                this._rebuildLanguageButtons();
+                this._rebuildLanguageList();
             });
         }
 
         /**
-         * Rebuild language buttons from settings
+         * Rebuild the available languages list from settings
          *
-         * Dynamically creates buttons based on available-languages setting.
-         * Validates language codes and falls back to defaults if invalid.
-         * Only rebuilds when language codes actually change (optimized).
+         * Parses available-languages setting, validates codes,
+         * and updates the language indicator label.
          *
          * @private
          */
-        _rebuildLanguageButtons() {
-            // Get available languages from settings (comma-separated string)
+        _rebuildLanguageList() {
             const availableLangsStr = this._settings.get_string('available-languages');
-            const languageCodes = availableLangsStr.split(',')
+            this._availableLanguages = availableLangsStr.split(',')
                 .map(code => code.trim())
-                .filter(code => code);
+                .filter(code => code && SUPPORTED_LANGUAGES.includes(code));
 
-            // OPTIMIZATION: Check if codes actually changed before rebuilding
-            const currentCodes = Object.keys(this._langButtons).sort().join(',');
-            const newCodes = languageCodes.filter(code => SUPPORTED_LANGUAGES.includes(code)).sort().join(',');
-
-            if (currentCodes === newCodes && Object.keys(this._langButtons).length > 0) {
-                // Codes haven't changed, just update button states
-                this._updateButtonStates();
-                return;
+            if (this._availableLanguages.length === 0) {
+                this._availableLanguages.push('ES');
             }
 
-            // Codes changed, do full rebuild
-            // console.log('Automagic Panel Translator: Rebuilding language buttons');
-
-            // Clear existing buttons
-            this._langButtonsBox.destroy_all_children();
-            this._langButtons = {};
-
-            // Validate language codes
-            const validCodes = languageCodes.filter(code => {
-                if (!SUPPORTED_LANGUAGES.includes(code)) {
-                    // console.warn(`Automagic Panel Translator: Invalid language code in settings: ${code}`);
-                    return false;
-                }
-                return true;
-            });
-
-            // If no valid codes, use default
-            if (validCodes.length === 0) {
-                // console.warn('Automagic Panel Translator: No valid language codes, using default ES');
-                validCodes.push('ES');
-            }
-
-            // Create a button for each valid language
-            validCodes.forEach(code => {
-                const label = LANGUAGE_NAMES[code];
-                const button = new St.Button({
-                    label: label,
-                    style_class: 'automagic-lang-button',
-                });
-                button.connect('clicked', () => {
-                    this._currentSecondaryLang = code;
-                    this._settings.set_string('last-used-language', code);
-                    this._updateButtonStates();
-                    // Immediately trigger translation when a language is selected
-                    if (this._currentSelection && this._currentSelection.trim() !== '') {
-                        this._performTranslation(this._currentSelection);
-                    }
-                });
-                this._langButtons[code] = button;
-                this._langButtonsBox.add_child(button);
-            });
-
-            // Ensure current language is still valid, reset to first if not
-            if (validCodes.length > 0 && !validCodes.includes(this._currentSecondaryLang)) {
-                this._currentSecondaryLang = validCodes[0];
+            // Ensure current language is still valid
+            if (!this._availableLanguages.includes(this._currentSecondaryLang)) {
+                this._currentSecondaryLang = this._availableLanguages[0];
                 this._settings.set_string('last-used-language', this._currentSecondaryLang);
             }
 
-            this._updateButtonStates();
+            this._updateLangIndicator();
         }
 
         /**
-         * Update button visual states to show selected language
-         *
-         * Adds 'automagic-lang-button-active' class to selected button,
-         * removes from others.
-         *
+         * Cycle to the next secondary language and trigger translation
          * @private
          */
-        _updateButtonStates() {
-        // Update button styling to show which secondary language is selected
-            for (const [code, button] of Object.entries(this._langButtons)) {
-                if (code === this._currentSecondaryLang) {
-                    button.add_style_class_name('automagic-lang-button-active');
-                } else {
-                    button.remove_style_class_name('automagic-lang-button-active');
-                }
+        _cycleSecondaryLanguage() {
+            if (this._availableLanguages.length <= 1)
+                return;
+
+            const currentIndex = this._availableLanguages.indexOf(this._currentSecondaryLang);
+            const nextIndex = (currentIndex + 1) % this._availableLanguages.length;
+            this._currentSecondaryLang = this._availableLanguages[nextIndex];
+            this._settings.set_string('last-used-language', this._currentSecondaryLang);
+            this._updateLangIndicator();
+
+            // Re-translate with new language if we have text
+            if (this._currentSelection && this._currentSelection.trim() !== '') {
+                this._performTranslation(this._currentSelection);
+            }
+        }
+
+        /**
+         * Update the language indicator label
+         * @private
+         */
+        _updateLangIndicator() {
+            const name = LANGUAGE_NAMES[this._currentSecondaryLang] || this._currentSecondaryLang;
+            if (this._availableLanguages.length > 1) {
+                this._langIndicatorLabel.set_text(`→ ${name}  ⟳`);
+            } else {
+                this._langIndicatorLabel.set_text(`→ ${name}`);
             }
         }
 

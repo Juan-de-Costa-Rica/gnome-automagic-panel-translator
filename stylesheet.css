@@ -25,53 +25,37 @@
     background-color: rgba(255, 255, 255, 0.2);
 }
 
-/* Language toggle buttons - default state */
-.automagic-lang-button {
-    padding: 5px 10px;
-    background-color: rgba(255, 255, 255, 0.05);
-    border: 1px solid rgba(255, 255, 255, 0.1);
+/* Language cycling indicator */
+.automagic-lang-indicator {
+    padding: 4px 10px;
+    margin-bottom: 10px;
+    background-color: transparent;
+    border: none;
     border-radius: 4px;
-    transition: background-color 0.2s ease;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.95em;
 }
 
-/* Language toggle buttons - hover state */
-.automagic-lang-button:hover {
+.automagic-lang-indicator:hover {
     background-color: rgba(255, 255, 255, 0.08);
+    color: rgba(255, 255, 255, 0.9);
 }
 
-/* Language toggle buttons - active/selected state */
-.automagic-lang-button-active {
-    background-color: rgba(53, 132, 228, 0.3);
-    border: 1px solid rgba(53, 132, 228, 0.5);
-    font-weight: bold;
+.automagic-lang-indicator:active {
+    background-color: rgba(255, 255, 255, 0.12);
 }
 
-.automagic-lang-button-active:hover {
-    background-color: rgba(53, 132, 228, 0.4);
-}
-
-/* Translate button */
-.automagic-translate-button {
-    padding: 5px 15px;
-    margin-left: auto;
-    background-color: rgba(53, 132, 228, 0.2);
-    border: 1px solid rgba(53, 132, 228, 0.3);
-    border-radius: 4px;
-    font-weight: bold;
-}
-
-.automagic-translate-button:hover {
-    background-color: rgba(53, 132, 228, 0.3);
-}
-
-/* Copy button */
-.automagic-copy-button {
-    padding: 5px 10px;
-    background-color: rgba(255, 255, 255, 0.05);
+/* Source preview - clickable translate trigger */
+.automagic-source-preview {
     border: 1px solid rgba(255, 255, 255, 0.1);
-    border-radius: 4px;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
 }
 
-.automagic-copy-button:hover {
-    background-color: rgba(255, 255, 255, 0.08);
+.automagic-source-preview:hover {
+    background-color: rgba(53, 132, 228, 0.15) !important;
+    border-color: rgba(53, 132, 228, 0.4);
+}
+
+.automagic-source-preview:active {
+    background-color: rgba(53, 132, 228, 0.25) !important;
 }
