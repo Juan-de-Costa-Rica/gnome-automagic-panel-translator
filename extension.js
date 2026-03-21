@@ -474,12 +474,14 @@ const TranslatorIndicator = GObject.registerClass(
                     formality
                 );
 
+                let copied = false;
+
                 if (result.detectedSourceLang && result.detectedSourceLang !== this._mainLanguage) {
                     // Reading mode: foreign text → main language (already done in 1 call)
                     this._resultLabel.set_text(result.text);
                     this._lastTranslation = result.text;
                     this._setDirection(result.detectedSourceLang, this._mainLanguage);
-                    this._autoCopyToClipboard(result.text, true);
+                    copied = this._autoCopyToClipboard(result.text, true);
                 } else {
                     // Writing mode: main language text → translate to secondary language
                     const secondaryResult = await this._translator.translate(
@@ -493,11 +495,13 @@ const TranslatorIndicator = GObject.registerClass(
                     this._resultLabel.set_text(secondaryResult.text);
                     this._lastTranslation = secondaryResult.text;
                     this._setDirection(this._mainLanguage, this._currentSecondaryLang);
-                    this._autoCopyToClipboard(secondaryResult.text, false);
+                    copied = this._autoCopyToClipboard(secondaryResult.text, false);
                 }
 
-                // Auto-close menu after shortcut-triggered translation to return focus
-                this._scheduleAutoClose();
+                // Only auto-close if text was copied — otherwise user needs to read the result
+                if (copied) {
+                    this._scheduleAutoClose();
+                }
             } catch (error) {
             // Handle cancellation silently
                 if (error.message === 'Translation cancelled') {
@@ -579,6 +583,7 @@ const TranslatorIndicator = GObject.registerClass(
          *
          * @param {string} text - Translated text to copy
          * @param {boolean} isMainLanguage - Whether the target language is the main language
+         * @returns {boolean} Whether the text was actually copied
          * @private
          */
         _autoCopyToClipboard(text, isMainLanguage) {
@@ -595,6 +600,8 @@ const TranslatorIndicator = GObject.registerClass(
             } else {
                 this._copiedIndicator.visible = false;
             }
+
+            return shouldCopy;
         }
 
         /**
