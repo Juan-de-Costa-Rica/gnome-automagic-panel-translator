@@ -215,15 +215,15 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 
         // Auto-copy toggles group
         const autoCopyGroup = new Adw.PreferencesGroup({
-            title: _('Auto-copy Settings'),
-            description: _('Configure when to automatically copy translations to clipboard'),
+            title: _('Auto-copy & Close'),
+            description: _('When enabled, translations are copied to clipboard and the popup closes automatically so you can paste immediately.'),
         });
         page.add(autoCopyGroup);
 
         // Auto-copy to Main Language
         const autoCopyMainRow = new Adw.SwitchRow({
-            title: _('Copy when translating to Main Language'),
-            subtitle: _('Auto-copy when translating foreign text to your main language.'),
+            title: _('Auto-copy & close for Main Language'),
+            subtitle: _('Copy translation and close popup when translating foreign text to your main language.'),
         });
         autoCopyGroup.add(autoCopyMainRow);
 
@@ -236,8 +236,8 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 
         // Auto-copy to Secondary Language
         const autoCopySecondaryRow = new Adw.SwitchRow({
-            title: _('Copy when translating to Secondary Language'),
-            subtitle: _('Auto-copy when translating from main language to a foreign language.'),
+            title: _('Auto-copy & close for Secondary Language'),
+            subtitle: _('Copy translation and close popup when translating your main language to a foreign language.'),
         });
         autoCopyGroup.add(autoCopySecondaryRow);
 
