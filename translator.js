@@ -90,10 +90,11 @@ export class DeepLTranslator {
             throw new Error('No text to translate.');
         }
 
-        // Build request
+        // Build request with header-based auth (required since Nov 2025)
         const message = Soup.Message.new('POST', this.apiUrl);
+        message.get_request_headers().append('Authorization', `DeepL-Auth-Key ${this.apiKey}`);
 
-        let formData = `auth_key=${encodeURIComponent(this.apiKey)}&text=${encodeURIComponent(text)}`;
+        let formData = `text=${encodeURIComponent(text)}`;
         if (sourceLang !== null) {
             formData += `&source_lang=${encodeURIComponent(sourceLang)}`;
         }
@@ -166,7 +167,7 @@ export class DeepLTranslator {
         let message;
         switch (statusCode) {
         case 403:
-            message = 'Authentication failed. Check your API key in preferences.';
+            message = 'Authentication failed. Check your API key in preferences and ensure it is valid.';
             break;
         case 456:
             message = 'Quota exceeded. You have used all your translation quota.';
