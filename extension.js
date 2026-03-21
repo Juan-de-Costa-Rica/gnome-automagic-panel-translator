@@ -158,7 +158,7 @@ const TranslatorIndicator = GObject.registerClass(
             this._translateIcon = new St.Icon({
                 icon_name: 'media-playback-start-symbolic',
                 style_class: 'popup-menu-icon',
-                style: 'margin-left: 8px;',
+                style: 'margin-left: 8px; color: #4CAF50;',
                 y_align: Clutter.ActorAlign.CENTER,
             });
 
@@ -431,33 +431,32 @@ const TranslatorIndicator = GObject.registerClass(
             this._resultLabel.set_text(_('Translating...'));
 
             try {
-            // First translation: auto-detect source, translate to secondary language
+            // Translate to main language first (auto-detect source).
+            // This optimizes the common "reading mode" case to a single API call.
                 const result = await this._translator.translate(
                     sourceText,
                     null, // Auto-detect source language
-                    this._currentSecondaryLang,
+                    this._mainLanguage,
                     this._cancellable
                 );
 
-                // Smart logic: if detected language is NOT our main language,
-                // re-translate to main language (reading mode)
                 if (result.detectedSourceLang && result.detectedSourceLang !== this._mainLanguage) {
-                // Detected foreign language -> translate to main language
-                    const finalResult = await this._translator.translate(
+                    // Reading mode: foreign text → main language (already done in 1 call)
+                    this._resultLabel.set_text(result.text);
+                    this._lastTranslation = result.text;
+                    this._autoCopyToClipboard(result.text, true);
+                } else {
+                    // Writing mode: main language text → translate to secondary language
+                    const secondaryResult = await this._translator.translate(
                         sourceText,
                         null,
-                        this._mainLanguage,
+                        this._currentSecondaryLang,
                         this._cancellable
                     );
 
-                    this._resultLabel.set_text(finalResult.text);
-                    this._lastTranslation = finalResult.text;
-                    this._autoCopyToClipboard(finalResult.text, true);
-                } else {
-                // Detected main language -> use translation to secondary (writing mode)
-                    this._resultLabel.set_text(result.text);
-                    this._lastTranslation = result.text;
-                    this._autoCopyToClipboard(result.text, false);
+                    this._resultLabel.set_text(secondaryResult.text);
+                    this._lastTranslation = secondaryResult.text;
+                    this._autoCopyToClipboard(secondaryResult.text, false);
                 }
             } catch (error) {
             // Handle cancellation silently
