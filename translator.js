@@ -3,7 +3,8 @@ import GLib from 'gi://GLib';
 import Gio from 'gi://Gio';
 import {isValidLanguage} from './lib/languageMap.js';
 
-const DEEPL_API_URL = 'https://api-free.deepl.com/v2/translate';
+const DEEPL_FREE_URL = 'https://api-free.deepl.com/v2/translate';
+const DEEPL_PRO_URL = 'https://api.deepl.com/v2/translate';
 
 /**
  * DeepL API Translation Service
@@ -30,6 +31,7 @@ export class DeepLTranslator {
      */
     constructor(apiKey) {
         this.apiKey = apiKey;
+        this.apiUrl = apiKey && apiKey.endsWith(':fx') ? DEEPL_FREE_URL : DEEPL_PRO_URL;
         this.session = new Soup.Session();
     }
 
@@ -89,7 +91,7 @@ export class DeepLTranslator {
         }
 
         // Build request
-        const message = Soup.Message.new('POST', DEEPL_API_URL);
+        const message = Soup.Message.new('POST', this.apiUrl);
 
         let formData = `auth_key=${encodeURIComponent(this.apiKey)}&text=${encodeURIComponent(text)}`;
         if (sourceLang !== null) {
