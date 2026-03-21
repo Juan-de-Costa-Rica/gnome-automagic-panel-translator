@@ -68,8 +68,6 @@ const TranslatorIndicator = GObject.registerClass(
                 if (isOpen) {
                     this._updateSelectionPreview();
                 } else {
-                    // Menu is closing - clear the result and hide copied indicator
-                    this._resultLabel.set_text('');
                     this._copiedIndicator.visible = false;
                 }
             });
@@ -401,10 +399,18 @@ const TranslatorIndicator = GObject.registerClass(
                         this._sourcePreview.set_text(_('(No text selected)'));
                         this._sourcePreviewBox.set_reactive(false);
                         this._translateIcon.visible = false;
+                        this._resultLabel.set_text('');
                     } else {
                         this._sourcePreview.set_text(this._currentSelection);
                         this._sourcePreviewBox.set_reactive(true);
                         this._translateIcon.visible = true;
+
+                        // Restore cached translation if selection hasn't changed
+                        if (this._currentSelection === this._lastSourceText && this._lastTranslation) {
+                            this._resultLabel.set_text(this._lastTranslation);
+                        } else {
+                            this._resultLabel.set_text('');
+                        }
                     }
                 }
             );
