@@ -43,6 +43,13 @@
       <description>Automatically copy the translated text to the clipboard when translating to a secondary language.</description>
     </key>
 
+    <!-- Translation formality (DeepL feature for supported languages) -->
+    <key name="formality" type="s">
+      <default>'default'</default>
+      <summary>Translation formality</summary>
+      <description>Controls the formality of translations. 'default' lets DeepL decide, 'prefer_more' produces formal translations (e.g., "usted" in Spanish), 'prefer_less' produces informal translations (e.g., "tú" in Spanish). Only affects languages that support formality distinctions.</description>
+    </key>
+
     <!-- Keyboard Shortcut -->
     <key name="translate-shortcut" type="as">
       <default>['&lt;Super&gt;t']</default>

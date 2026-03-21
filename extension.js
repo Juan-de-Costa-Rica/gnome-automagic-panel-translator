@@ -192,14 +192,31 @@ const TranslatorIndicator = GObject.registerClass(
 
             box.add_child(this._langIndicator);
 
-            // Copied indicator (initially hidden, shown inside result area)
+            // Translation direction + copied indicator row (e.g., "ES → EN  ✓ Copied")
+            const statusBox = new St.BoxLayout({
+                style: 'margin-bottom: 4px;',
+                x_expand: true,
+            });
+
+            // Direction indicator (e.g., "ES → EN") — shows detected translation path
+            this._directionLabel = new St.Label({
+                text: '',
+                style: 'color: rgba(255, 255, 255, 0.5); font-size: 0.9em;',
+                x_expand: true,
+                y_align: Clutter.ActorAlign.CENTER,
+            });
+            statusBox.add_child(this._directionLabel);
+
+            // Copied indicator (initially hidden)
             this._copiedIndicator = new St.Label({
                 text: _('✓ Copied'),
-                style: 'color: #4CAF50; font-size: 0.9em; margin-bottom: 4px;',
+                style: 'color: #4CAF50; font-size: 0.9em;',
                 visible: false,
-                x_align: Clutter.ActorAlign.END,
+                y_align: Clutter.ActorAlign.CENTER,
             });
-            box.add_child(this._copiedIndicator);
+            statusBox.add_child(this._copiedIndicator);
+
+            box.add_child(statusBox);
 
             // Translation result display with scrolling for long text
             const scrollView = new St.ScrollView({
@@ -400,6 +417,7 @@ const TranslatorIndicator = GObject.registerClass(
                         this._sourcePreviewBox.set_reactive(false);
                         this._translateIcon.visible = false;
                         this._resultLabel.set_text('');
+                        this._directionLabel.set_text('');
                     } else {
                         this._sourcePreview.set_text(this._currentSelection);
                         this._sourcePreviewBox.set_reactive(true);
@@ -408,8 +426,10 @@ const TranslatorIndicator = GObject.registerClass(
                         // Restore cached translation if selection hasn't changed
                         if (this._currentSelection === this._lastSourceText && this._lastTranslation) {
                             this._resultLabel.set_text(this._lastTranslation);
+                            this._directionLabel.set_text(this._lastDirection || '');
                         } else {
                             this._resultLabel.set_text('');
+                            this._directionLabel.set_text('');
                         }
                     }
                 }
@@ -438,6 +458,10 @@ const TranslatorIndicator = GObject.registerClass(
 
             // Show loading state
             this._resultLabel.set_text(_('Translating...'));
+            this._directionLabel.set_text('');
+
+            // Read formality preference
+            const formality = this._settings.get_string('formality');
 
             try {
             // Translate to main language first (auto-detect source).
@@ -446,13 +470,15 @@ const TranslatorIndicator = GObject.registerClass(
                     sourceText,
                     null, // Auto-detect source language
                     this._mainLanguage,
-                    this._cancellable
+                    this._cancellable,
+                    formality
                 );
 
                 if (result.detectedSourceLang && result.detectedSourceLang !== this._mainLanguage) {
                     // Reading mode: foreign text → main language (already done in 1 call)
                     this._resultLabel.set_text(result.text);
                     this._lastTranslation = result.text;
+                    this._setDirection(result.detectedSourceLang, this._mainLanguage);
                     this._autoCopyToClipboard(result.text, true);
                 } else {
                     // Writing mode: main language text → translate to secondary language
@@ -460,11 +486,13 @@ const TranslatorIndicator = GObject.registerClass(
                         sourceText,
                         null,
                         this._currentSecondaryLang,
-                        this._cancellable
+                        this._cancellable,
+                        formality
                     );
 
                     this._resultLabel.set_text(secondaryResult.text);
                     this._lastTranslation = secondaryResult.text;
+                    this._setDirection(this._mainLanguage, this._currentSecondaryLang);
                     this._autoCopyToClipboard(secondaryResult.text, false);
                 }
 
@@ -481,6 +509,23 @@ const TranslatorIndicator = GObject.registerClass(
                 // console.error('Automagic Panel Translator: Translation failed:', error);
                 this._resultLabel.set_text(_('Error: %s').format(error.message));
             }
+        }
+
+        /**
+         * Set and cache the translation direction label
+         *
+         * Displays the detected translation path (e.g., "ES → EN") using
+         * human-readable language names from LANGUAGE_NAMES.
+         *
+         * @param {string} fromLang - Source language code
+         * @param {string} toLang - Target language code
+         * @private
+         */
+        _setDirection(fromLang, toLang) {
+            const fromName = LANGUAGE_NAMES[fromLang] || fromLang;
+            const toName = LANGUAGE_NAMES[toLang] || toLang;
+            this._lastDirection = `${fromName} → ${toName}`;
+            this._directionLabel.set_text(this._lastDirection);
         }
 
         /**

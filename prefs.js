@@ -4,6 +4,7 @@ import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
+import Soup from 'gi://Soup';
 import {SecureStorage} from './lib/keyring.js';
 import {getLanguageOptions} from './lib/languageMap.js';
 
@@ -185,6 +186,33 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         });
         langGroup.add(explanationRow);
 
+        // Translation formality selector
+        const formalityOptions = new Gtk.StringList();
+        formalityOptions.append(_('Auto (default)'));
+        formalityOptions.append(_('Formal (e.g., usted, Sie)'));
+        formalityOptions.append(_('Informal (e.g., tú, du)'));
+
+        const formalityValues = ['default', 'prefer_more', 'prefer_less'];
+
+        const formalityRow = new Adw.ComboRow({
+            title: _('Formality'),
+            subtitle: _('Controls tone for languages that distinguish formality (Spanish, German, French, etc.)'),
+            model: formalityOptions,
+        });
+
+        // Set initial value
+        const currentFormality = settings.get_string('formality');
+        formalityRow.set_selected(Math.max(0, formalityValues.indexOf(currentFormality)));
+
+        formalityRow.connect('notify::selected', () => {
+            const index = formalityRow.get_selected();
+            if (index >= 0 && index < formalityValues.length) {
+                settings.set_string('formality', formalityValues[index]);
+            }
+        });
+
+        langGroup.add(formalityRow);
+
         // Auto-copy toggles group
         const autoCopyGroup = new Adw.PreferencesGroup({
             title: _('Auto-copy Settings'),
@@ -219,6 +247,39 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
             'active',
             Gio.SettingsBindFlags.DEFAULT
         );
+
+        // API Usage group — shows DeepL quota consumption
+        const usageGroup = new Adw.PreferencesGroup({
+            title: _('API Usage'),
+            description: _('Your current DeepL API quota consumption'),
+        });
+        page.add(usageGroup);
+
+        const usageRow = new Adw.ActionRow({
+            title: _('Characters Used'),
+            subtitle: _('Loading...'),
+        });
+        usageGroup.add(usageRow);
+
+        const usageBar = new Gtk.LevelBar({
+            min_value: 0,
+            max_value: 1,
+            value: 0,
+            valign: Gtk.Align.CENTER,
+            hexpand: true,
+        });
+        usageBar.add_offset_value('low', 0.5);
+        usageBar.add_offset_value('high', 0.8);
+        usageBar.add_offset_value('full', 0.95);
+
+        const usageBarRow = new Adw.ActionRow({
+            title: _('Quota'),
+        });
+        usageBarRow.add_suffix(usageBar);
+        usageGroup.add(usageBarRow);
+
+        // Fetch usage from DeepL API
+        this._fetchUsage(usageRow, usageBar);
 
         // Keyboard Shortcuts group
         const shortcutGroup = new Adw.PreferencesGroup({
@@ -301,5 +362,65 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
             if (!capturing)
                 shortcutLabel.set_accelerator(settings.get_strv('translate-shortcut')[0] || '');
         });
+    }
+
+    /**
+     * Fetch API usage statistics from DeepL and update the preferences UI
+     *
+     * Retrieves the API key from the keyring, determines the correct endpoint
+     * (free vs pro), and calls /v2/usage to get character consumption data.
+     *
+     * @param {Adw.ActionRow} usageRow - Row to display character count text
+     * @param {Gtk.LevelBar} usageBar - Level bar to show percentage visually
+     * @private
+     */
+    async _fetchUsage(usageRow, usageBar) {
+        try {
+            const apiKey = await SecureStorage.retrieveApiKey();
+            if (!apiKey) {
+                usageRow.set_subtitle(_('No API key configured'));
+                return;
+            }
+
+            // Determine correct API base URL (free keys end with :fx)
+            const baseUrl = apiKey.endsWith(':fx')
+                ? 'https://api-free.deepl.com'
+                : 'https://api.deepl.com';
+
+            const session = new Soup.Session();
+            const message = Soup.Message.new('GET', `${baseUrl}/v2/usage`);
+            message.get_request_headers().append('Authorization', `DeepL-Auth-Key ${apiKey}`);
+
+            session.send_and_read_async(
+                message,
+                GLib.PRIORITY_DEFAULT,
+                null,
+                (sess, result) => {
+                    try {
+                        const bytes = sess.send_and_read_finish(result);
+                        const responseText = new TextDecoder('utf-8').decode(bytes.get_data());
+
+                        if (message.get_status() !== 200) {
+                            usageRow.set_subtitle(_('Unable to fetch usage data'));
+                            return;
+                        }
+
+                        const usage = JSON.parse(responseText);
+                        const count = usage.character_count || 0;
+                        const limit = usage.character_limit || 500000;
+                        const percent = ((count / limit) * 100).toFixed(1);
+
+                        usageRow.set_subtitle(
+                            `${count.toLocaleString()} / ${limit.toLocaleString()} characters (${percent}%)`
+                        );
+                        usageBar.set_value(count / limit);
+                    } catch (error) {
+                        usageRow.set_subtitle(_('Error loading usage data'));
+                    }
+                }
+            );
+        } catch (error) {
+            usageRow.set_subtitle(_('Unable to access keyring'));
+        }
     }
 }
