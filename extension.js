@@ -134,75 +134,62 @@ const TranslatorIndicator = GObject.registerClass(
 
             box.add_child(headerBox);
 
-            // Source text preview (EGO Compliance: User must see what is being sent)
-            const sourcePreviewLabel = new St.Label({
-                text: _('Selected Text:'),
-                style: 'font-weight: bold; margin-bottom: 5px;',
+            // Source text preview — clickable to trigger translation
+            // (EGO Compliance: User sees what text will be sent, then explicitly clicks to translate)
+            this._sourcePreviewBox = new St.BoxLayout({
+                style_class: 'automagic-source-preview',
+                style: 'background-color: rgba(255, 255, 255, 0.03); padding: 8px; border-radius: 4px; margin-bottom: 10px;',
+                x_expand: true,
+                reactive: true,
             });
-            box.add_child(sourcePreviewLabel);
 
             this._sourcePreview = new St.Label({
                 text: '',
-                style: 'background-color: rgba(255, 255, 255, 0.03); padding: 8px; border-radius: 4px; color: #ccc; font-style: italic; margin-bottom: 10px;',
+                style: 'color: #ccc; font-style: italic;',
+                x_expand: true,
+                y_align: Clutter.ActorAlign.CENTER,
             });
             this._sourcePreview.clutter_text.line_wrap = true;
-            this._sourcePreview.clutter_text.max_width_chars = 40;
+            this._sourcePreview.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
             this._sourcePreview.clutter_text.ellipsize = Pango.EllipsizeMode.END;
-            box.add_child(this._sourcePreview);
+            this._sourcePreview.clutter_text.max_width_chars = 50;
 
-            // Secondary language selector label
-            const secondaryLangLabel = new St.Label({
-                text: _('Translate to:'),
-                style: 'font-weight: bold; margin-bottom: 5px;',
+            this._translateIcon = new St.Icon({
+                icon_name: 'media-playback-start-symbolic',
+                style_class: 'popup-menu-icon',
+                style: 'margin-left: 8px;',
+                y_align: Clutter.ActorAlign.CENTER,
             });
-            box.add_child(secondaryLangLabel);
+
+            this._sourcePreviewBox.add_child(this._sourcePreview);
+            this._sourcePreviewBox.add_child(this._translateIcon);
+
+            this._sourcePreviewBox.connect('button-press-event', () => {
+                if (this._currentSelection && this._currentSelection.trim() !== '') {
+                    this._performTranslation(this._currentSelection);
+                }
+                return Clutter.EVENT_STOP;
+            });
+
+            box.add_child(this._sourcePreviewBox);
 
             // Secondary language buttons row
             this._langButtonsBox = new St.BoxLayout({
-                style: 'margin-bottom: 15px; spacing: 5px;',
+                style: 'margin-bottom: 10px; spacing: 5px;',
             });
 
             this._langButtons = {};
 
             box.add_child(this._langButtonsBox);
 
-            // Main Action Button (EGO Compliance: Explicit user action for network request)
-            this._translateButton = new St.Button({
-                label: _('Translate Selection'),
-                style_class: 'automagic-translate-button',
-                x_expand: true,
-                can_focus: true,
-            });
-            this._translateButton.connect('clicked', () => {
-                if (this._currentSelection && this._currentSelection.trim() !== '') {
-                    this._performTranslation(this._currentSelection);
-                }
-            });
-            box.add_child(this._translateButton);
-
-            // Spacer
-            box.add_child(new St.Widget({style: 'height: 15px;'}));
-
-            // Translation result label with copied indicator
-            const resultHeaderBox = new St.BoxLayout({
-                style: 'margin-bottom: 5px;',
-            });
-
-            const resultLabel = new St.Label({
-                text: _('Translation:'),
-                style: 'font-weight: bold;',
-            });
-            resultHeaderBox.add_child(resultLabel);
-
-            // Copied indicator (initially hidden)
+            // Copied indicator (initially hidden, shown inside result area)
             this._copiedIndicator = new St.Label({
-                text: _('  ✓ Copied!'),
-                style: 'color: #4CAF50; font-weight: bold; margin-left: 10px;',
+                text: _('✓ Copied'),
+                style: 'color: #4CAF50; font-size: 0.9em; margin-bottom: 4px;',
                 visible: false,
+                x_align: Clutter.ActorAlign.END,
             });
-            resultHeaderBox.add_child(this._copiedIndicator);
-
-            box.add_child(resultHeaderBox);
+            box.add_child(this._copiedIndicator);
 
             // Translation result display with scrolling for long text
             const scrollView = new St.ScrollView({
@@ -323,8 +310,10 @@ const TranslatorIndicator = GObject.registerClass(
                     this._currentSecondaryLang = code;
                     this._settings.set_string('last-used-language', code);
                     this._updateButtonStates();
-                    // Don't re-translate automatically on button change (EGO Compliance)
-                    // The user will see the new target language reflected in their next click
+                    // Immediately trigger translation when a language is selected
+                    if (this._currentSelection && this._currentSelection.trim() !== '') {
+                        this._performTranslation(this._currentSelection);
+                    }
                 });
                 this._langButtons[code] = button;
                 this._langButtonsBox.add_child(button);
@@ -431,10 +420,12 @@ const TranslatorIndicator = GObject.registerClass(
                     this._currentSelection = primaryText ? primaryText.trim() : '';
                     if (!this._currentSelection) {
                         this._sourcePreview.set_text(_('(No text selected)'));
-                        this._translateButton.set_reactive(false);
+                        this._sourcePreviewBox.set_reactive(false);
+                        this._translateIcon.visible = false;
                     } else {
                         this._sourcePreview.set_text(this._currentSelection);
-                        this._translateButton.set_reactive(true);
+                        this._sourcePreviewBox.set_reactive(true);
+                        this._translateIcon.visible = true;
                     }
                 }
             );
