@@ -1,4 +1,5 @@
 import Adw from 'gi://Adw';
+import Gdk from 'gi://Gdk';
 import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -228,7 +229,7 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 
         const translateShortcutRow = new Adw.ActionRow({
             title: _('Translate Selection'),
-            subtitle: _('Press this key combination to translate the current selection and open the popup.'),
+            subtitle: _('Click the shortcut to change it. Press Escape to cancel, Backspace to disable.'),
         });
         shortcutGroup.add(translateShortcutRow);
 
@@ -236,11 +237,69 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
             accelerator: settings.get_strv('translate-shortcut')[0] || '<Super>t',
             valign: Gtk.Align.CENTER,
         });
-        translateShortcutRow.add_suffix(shortcutLabel);
 
-        // Update label when setting changes
+        const shortcutButton = new Gtk.Button({
+            child: shortcutLabel,
+            valign: Gtk.Align.CENTER,
+            css_classes: ['flat'],
+        });
+
+        let capturing = false;
+        const keyController = new Gtk.EventControllerKey();
+
+        keyController.connect('key-pressed', (_controller, keyval, keycode, state) => {
+            if (!capturing)
+                return false;
+
+            // Filter out lone modifier presses
+            const modifiers = state & Gtk.accelerator_get_default_mod_mask();
+            const isModifier = [
+                Gdk.KEY_Shift_L, Gdk.KEY_Shift_R,
+                Gdk.KEY_Control_L, Gdk.KEY_Control_R,
+                Gdk.KEY_Alt_L, Gdk.KEY_Alt_R,
+                Gdk.KEY_Super_L, Gdk.KEY_Super_R,
+                Gdk.KEY_Meta_L, Gdk.KEY_Meta_R,
+            ].includes(keyval);
+
+            if (isModifier)
+                return true;
+
+            capturing = false;
+
+            if (keyval === Gdk.KEY_Escape) {
+                // Cancel — restore original label
+                shortcutLabel.set_accelerator(settings.get_strv('translate-shortcut')[0] || '');
+                return true;
+            }
+
+            if (keyval === Gdk.KEY_BackSpace && modifiers === 0) {
+                // Disable shortcut
+                settings.set_strv('translate-shortcut', []);
+                shortcutLabel.set_accelerator('');
+                return true;
+            }
+
+            const accelerator = Gtk.accelerator_name(keyval, modifiers);
+            settings.set_strv('translate-shortcut', [accelerator]);
+            shortcutLabel.set_accelerator(accelerator);
+            return true;
+        });
+
+        shortcutButton.add_controller(keyController);
+
+        shortcutButton.connect('clicked', () => {
+            capturing = true;
+            shortcutLabel.set_accelerator('');
+            // Grab focus so key events go to our controller
+            shortcutButton.grab_focus();
+        });
+
+        translateShortcutRow.add_suffix(shortcutButton);
+
+        // Update label when setting changes externally
         settings.connect('changed::translate-shortcut', () => {
-            shortcutLabel.set_accelerator(settings.get_strv('translate-shortcut')[0] || '<Super>t');
+            if (!capturing)
+                shortcutLabel.set_accelerator(settings.get_strv('translate-shortcut')[0] || '');
         });
     }
 }
