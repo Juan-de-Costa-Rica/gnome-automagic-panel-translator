@@ -350,7 +350,10 @@ const TranslatorIndicator = GObject.registerClass(
                 this.menu.open(true);
             }
 
-            // 2. Perform translation after a tiny delay to ensure selection is updated
+            // 2. Mark as shortcut-triggered so we can auto-close after translation
+            this._triggeredByShortcut = true;
+
+            // 3. Perform translation after a tiny delay to ensure selection is updated
             // and the menu is ready
             GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
                 if (this._currentSelection && this._currentSelection.trim() !== '') {
@@ -458,6 +461,9 @@ const TranslatorIndicator = GObject.registerClass(
                     this._lastTranslation = secondaryResult.text;
                     this._autoCopyToClipboard(secondaryResult.text, false);
                 }
+
+                // Auto-close menu after shortcut-triggered translation to return focus
+                this._scheduleAutoClose();
             } catch (error) {
             // Handle cancellation silently
                 if (error.message === 'Translation cancelled') {
@@ -469,6 +475,30 @@ const TranslatorIndicator = GObject.registerClass(
                 // console.error('Automagic Panel Translator: Translation failed:', error);
                 this._resultLabel.set_text(_('Error: %s').format(error.message));
             }
+        }
+
+        /**
+         * Auto-close menu after shortcut-triggered translation
+         * Gives user ~1 second to see the result before closing
+         * @private
+         */
+        _scheduleAutoClose() {
+            if (!this._triggeredByShortcut)
+                return;
+
+            this._triggeredByShortcut = false;
+
+            if (this._autoCloseTimeoutId) {
+                GLib.Source.remove(this._autoCloseTimeoutId);
+            }
+
+            this._autoCloseTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
+                this._autoCloseTimeoutId = null;
+                if (this.menu.isOpen) {
+                    this.menu.close(true);
+                }
+                return GLib.SOURCE_REMOVE;
+            });
         }
 
         /**
@@ -540,6 +570,12 @@ const TranslatorIndicator = GObject.registerClass(
             if (this._menuOpenStateChangedId) {
                 this.menu.disconnect(this._menuOpenStateChangedId);
                 this._menuOpenStateChangedId = null;
+            }
+
+            // Cancel auto-close timer
+            if (this._autoCloseTimeoutId) {
+                GLib.Source.remove(this._autoCloseTimeoutId);
+                this._autoCloseTimeoutId = null;
             }
 
             // Cancel any pending async operations
