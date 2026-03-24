@@ -69,26 +69,20 @@ export class DeepLTranslator {
      */
     async translate(text, sourceLang, targetLang, cancellable = null, formality = 'default') {
         // Validate inputs
-        if (!this.apiKey || this.apiKey === '') {
-            console.error('Automagic Panel Translator: API key not configured');
+        if (!this.apiKey || this.apiKey === '')
             throw new Error('API key not configured. Please set it in preferences.');
-        }
 
-        // Validate target language (source can be null for auto-detect)
-        if (!targetLang || !isValidLanguage(targetLang)) {
-            console.error('Automagic Panel Translator: Invalid target language code:', targetLang);
+        if (!targetLang || !isValidLanguage(targetLang))
             throw new Error(`Invalid target language code: ${targetLang}`);
-        }
 
-        // Validate source language if provided
-        if (sourceLang !== null && !isValidLanguage(sourceLang)) {
-            console.error('Automagic Panel Translator: Invalid source language code:', sourceLang);
+        if (sourceLang !== null && !isValidLanguage(sourceLang))
             throw new Error(`Invalid source language code: ${sourceLang}`);
-        }
 
-        if (!text || text.trim() === '') {
-            console.warn('Automagic Panel Translator: Empty text provided for translation');
+        if (!text || text.trim() === '')
             throw new Error('No text to translate.');
+
+        if (text.length > 5000) {
+            throw new Error('Text too long (over 5,000 characters). Please select a shorter passage.');
         }
 
         // Build request with header-based auth (required since Nov 2025)
@@ -152,7 +146,6 @@ export class DeepLTranslator {
                             reject(new Error('Translation cancelled'));
                             return;
                         }
-                        console.error('Automagic Panel Translator: Error parsing API response:', error);
                         reject(new Error(`Error parsing response: ${error.message}`));
                     }
                 }
@@ -168,18 +161,27 @@ export class DeepLTranslator {
      * @returns {Error} Error object with appropriate message
      */
     _createErrorFromStatus(statusCode, responseText) {
-        console.error(`Automagic Panel Translator: API error ${statusCode}:`, responseText);
-
         let message;
         switch (statusCode) {
+        case 400:
+            message = 'Bad request. Check your language codes.';
+            break;
         case 403:
-            message = 'Authentication failed. Check your API key in preferences and ensure it is valid.';
+            message = 'Authentication failed. Check your API key in preferences.';
+            break;
+        case 413:
+            message = 'Text too long. Please select a shorter passage.';
+            break;
+        case 429:
+            message = 'Too many requests. Please wait a moment and try again.';
             break;
         case 456:
             message = 'Quota exceeded. You have used all your translation quota.';
             break;
-        case 400:
-            message = 'Bad request. Check your language codes.';
+        case 500:
+        case 502:
+        case 503:
+            message = 'DeepL service temporarily unavailable. Please try again later.';
             break;
         default:
             message = `API error (${statusCode}): ${responseText}`;

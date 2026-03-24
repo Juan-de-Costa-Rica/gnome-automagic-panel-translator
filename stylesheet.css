@@ -1,5 +1,12 @@
 /* Automagic Panel Translator Extension Styles */
 
+/* Main container */
+.automagic-translator-box {
+    padding: 10px;
+    min-width: 400px;
+    max-width: 500px;
+}
+
 /* Header Title */
 .automagic-header-title {
     font-weight: 800;
@@ -7,10 +14,15 @@
     padding-top: 5px;
 }
 
+/* Header row */
+.automagic-header-box {
+    margin-bottom: 10px;
+}
+
 /* Settings button - Flat/Ghost style */
 .automagic-settings-button {
     background-color: transparent;
-    border-radius: 99px; /* Circular touch target */
+    border-radius: 99px;
     padding: 6px;
     margin: 0;
     border: none;
@@ -23,6 +35,37 @@
 
 .automagic-settings-button:active {
     background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Source preview - clickable translate trigger */
+.automagic-source-preview {
+    background-color: rgba(255, 255, 255, 0.03);
+    padding: 8px;
+    border-radius: 4px;
+    margin-bottom: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+.automagic-source-preview:hover {
+    background-color: rgba(53, 132, 228, 0.15) !important;
+    border-color: rgba(53, 132, 228, 0.4);
+}
+
+.automagic-source-preview:active {
+    background-color: rgba(53, 132, 228, 0.25) !important;
+}
+
+/* Source text label */
+.automagic-source-text {
+    color: rgba(255, 255, 255, 0.7);
+    font-style: italic;
+}
+
+/* Translate icon (play button) */
+.automagic-translate-icon {
+    margin-left: 8px;
+    color: #4CAF50;
 }
 
 /* Language cycling indicator */
@@ -45,17 +88,32 @@
     background-color: rgba(255, 255, 255, 0.12);
 }
 
-/* Source preview - clickable translate trigger */
-.automagic-source-preview {
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    transition: background-color 0.2s ease, border-color 0.2s ease;
+/* Status row */
+.automagic-status-box {
+    margin-bottom: 4px;
 }
 
-.automagic-source-preview:hover {
-    background-color: rgba(53, 132, 228, 0.15) !important;
-    border-color: rgba(53, 132, 228, 0.4);
+/* Direction indicator (e.g., "ES -> EN") */
+.automagic-direction-label {
+    color: rgba(255, 255, 255, 0.5);
+    font-size: 0.9em;
 }
 
-.automagic-source-preview:active {
-    background-color: rgba(53, 132, 228, 0.25) !important;
+/* Copied indicator */
+.automagic-copied-indicator {
+    color: #4CAF50;
+    font-size: 0.9em;
+}
+
+/* Translation result display */
+.automagic-result-label {
+    background-color: rgba(255, 255, 255, 0.05);
+    padding: 10px;
+    border-radius: 4px;
+    min-height: 60px;
+}
+
+/* Scroll view for long results */
+.automagic-scroll-view {
+    max-height: 300px;
 }

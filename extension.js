@@ -99,12 +99,11 @@ const TranslatorIndicator = GObject.registerClass(
             const box = new St.BoxLayout({
                 vertical: true,
                 style_class: 'automagic-translator-box',
-                style: 'padding: 10px; min-width: 400px; max-width: 500px;',
             });
 
             const headerBox = new St.BoxLayout({
                 vertical: false,
-                style: 'margin-bottom: 10px;',
+                style_class: 'automagic-header-box',
             });
 
             const titleLabel = new St.Label({
@@ -137,14 +136,13 @@ const TranslatorIndicator = GObject.registerClass(
             // (EGO Compliance: User sees what text will be sent, then explicitly clicks to translate)
             this._sourcePreviewBox = new St.BoxLayout({
                 style_class: 'automagic-source-preview',
-                style: 'background-color: rgba(255, 255, 255, 0.03); padding: 8px; border-radius: 4px; margin-bottom: 10px;',
                 x_expand: true,
                 reactive: true,
             });
 
             this._sourcePreview = new St.Label({
                 text: '',
-                style: 'color: #ccc; font-style: italic;',
+                style_class: 'automagic-source-text',
                 x_expand: true,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -155,8 +153,7 @@ const TranslatorIndicator = GObject.registerClass(
 
             this._translateIcon = new St.Icon({
                 icon_name: 'media-playback-start-symbolic',
-                style_class: 'popup-menu-icon',
-                style: 'margin-left: 8px; color: #4CAF50;',
+                style_class: 'popup-menu-icon automagic-translate-icon',
                 y_align: Clutter.ActorAlign.CENTER,
             });
 
@@ -194,14 +191,14 @@ const TranslatorIndicator = GObject.registerClass(
 
             // Translation direction + copied indicator row (e.g., "ES → EN  ✓ Copied")
             const statusBox = new St.BoxLayout({
-                style: 'margin-bottom: 4px;',
+                style_class: 'automagic-status-box',
                 x_expand: true,
             });
 
             // Direction indicator (e.g., "ES → EN") — shows detected translation path
             this._directionLabel = new St.Label({
                 text: '',
-                style: 'color: rgba(255, 255, 255, 0.5); font-size: 0.9em;',
+                style_class: 'automagic-direction-label',
                 x_expand: true,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -210,7 +207,7 @@ const TranslatorIndicator = GObject.registerClass(
             // Copied indicator (initially hidden)
             this._copiedIndicator = new St.Label({
                 text: _('✓ Copied'),
-                style: 'color: #4CAF50; font-size: 0.9em;',
+                style_class: 'automagic-copied-indicator',
                 visible: false,
                 y_align: Clutter.ActorAlign.CENTER,
             });
@@ -220,7 +217,7 @@ const TranslatorIndicator = GObject.registerClass(
 
             // Translation result display with scrolling for long text
             const scrollView = new St.ScrollView({
-                style: 'max-height: 300px;',
+                style_class: 'automagic-scroll-view',
                 x_expand: true,
                 overlay_scrollbars: true,
             });
@@ -234,9 +231,9 @@ const TranslatorIndicator = GObject.registerClass(
 
             this._resultLabel = new St.Label({
                 text: '',
-                style: 'background-color: rgba(255, 255, 255, 0.05); padding: 10px; border-radius: 4px; min-height: 60px;',
+                style_class: 'automagic-result-label',
                 x_expand: true,
-                reactive: true, // Make it clickable
+                reactive: true,
             });
             this._resultLabel.clutter_text.line_wrap = true;
             this._resultLabel.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
@@ -263,7 +260,6 @@ const TranslatorIndicator = GObject.registerClass(
             // Initialize languages from settings with validation
             this._mainLanguage = this._settings.get_string('main-language');
             if (!SUPPORTED_LANGUAGES.includes(this._mainLanguage)) {
-                // console.warn(`Automagic Panel Translator: Invalid main language ${this._mainLanguage}, using EN`);
                 this._mainLanguage = 'EN';
                 this._settings.set_string('main-language', 'EN');
             }
@@ -360,22 +356,26 @@ const TranslatorIndicator = GObject.registerClass(
          * @private
          */
         _onShortcutTriggered() {
-            // 1. Open the menu if not already open
-            if (!this.menu.isOpen) {
+            if (!this.menu.isOpen)
                 this.menu.open(true);
-            }
 
-            // 2. Mark as shortcut-triggered so we can auto-close after translation
             this._triggeredByShortcut = true;
 
-            // 3. Perform translation after a tiny delay to ensure selection is updated
-            // and the menu is ready
-            GLib.timeout_add(GLib.PRIORITY_DEFAULT, 100, () => {
-                if (this._currentSelection && this._currentSelection.trim() !== '') {
-                    this._performTranslation(this._currentSelection);
+            // Read selection and translate directly, avoiding a race with the
+            // menu-open callback's own clipboard read
+            St.Clipboard.get_default().get_text(
+                St.ClipboardType.PRIMARY,
+                (clipboard, text) => {
+                    const selection = text ? text.trim() : '';
+                    if (selection) {
+                        this._currentSelection = selection;
+                        this._sourcePreview.set_text(selection);
+                        this._sourcePreviewBox.set_reactive(true);
+                        this._translateIcon.visible = true;
+                        this._performTranslation(selection);
+                    }
                 }
-                return GLib.SOURCE_REMOVE;
-            });
+            );
         }
 
         async _initializeTranslator() {
@@ -393,7 +393,6 @@ const TranslatorIndicator = GObject.registerClass(
                 this._translator = new DeepLTranslator(apiKey);
 
             } catch (error) {
-                // console.error('Automagic Panel Translator: Failed to initialize translator:', error);
                 // Create translator with empty key as fallback
                 if (this._translator) {
                     this._translator.destroy();
@@ -448,10 +447,15 @@ const TranslatorIndicator = GObject.registerClass(
          */
         async _performTranslation(sourceText) {
             if (!sourceText || sourceText.trim() === '') {
-                // console.warn('Automagic Panel Translator: Empty source text for translation');
                 this._resultLabel.set_text(_('No text found. Select or copy text first.'));
                 return;
             }
+
+            // Cancel any in-flight translation to prevent out-of-order results
+            if (this._cancellable) {
+                this._cancellable.cancel();
+            }
+            this._cancellable = new Gio.Cancellable();
 
             // Store source text for comparison on next menu open
             this._lastSourceText = sourceText.trim();
@@ -503,14 +507,9 @@ const TranslatorIndicator = GObject.registerClass(
                     this._scheduleAutoClose();
                 }
             } catch (error) {
-            // Handle cancellation silently
-                if (error.message === 'Translation cancelled') {
-                    // console.log('Automagic Panel Translator: Translation cancelled');
+                if (error.message === 'Translation cancelled')
                     return;
-                }
 
-                // Log and display other errors
-                // console.error('Automagic Panel Translator: Translation failed:', error);
                 this._resultLabel.set_text(_('Error: %s').format(error.message));
             }
         }
@@ -614,11 +613,6 @@ const TranslatorIndicator = GObject.registerClass(
         destroy() {
             // Unregister keyboard shortcut
             Main.wm.removeKeybinding('translate-shortcut');
-
-            if (this._settingsChangedId) {
-                this._settings.disconnect(this._settingsChangedId);
-                this._settingsChangedId = null;
-            }
 
             if (this._availableLangsChangedId) {
                 this._settings.disconnect(this._availableLangsChangedId);

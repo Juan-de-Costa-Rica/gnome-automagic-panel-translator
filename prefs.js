@@ -4,8 +4,8 @@ import Gtk from 'gi://Gtk';
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
-import Soup from 'gi://Soup';
 import {SecureStorage} from './lib/keyring.js';
+import {DeepLTranslator} from './translator.js';
 import {getLanguageOptions} from './lib/languageMap.js';
 
 export default class AutomagicPanelTranslatorPreferences extends ExtensionPreferences {
@@ -26,15 +26,14 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         // API Key row - stored securely in GNOME Keyring
         const apiKeyRow = new Adw.PasswordEntryRow({
             title: _('DeepL API Key'),
+            subtitle: _('Changes take effect after restarting the extension'),
         });
         apiGroup.add(apiKeyRow);
 
         // Load API key from keyring
         SecureStorage.retrieveApiKey().then(apiKey => {
             apiKeyRow.set_text(apiKey);
-        }).catch(error => {
-            // console.error('Automagic Panel Translator: Failed to load API key from keyring:', error);
-        });
+        }).catch(() => {});
 
         // Debounced save to keyring (wait 500ms after user stops typing)
         let saveTimeoutId = null;
@@ -47,9 +46,7 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
             // Set new timeout to save after 500ms of no typing
             saveTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 500, () => {
                 const apiKey = apiKeyRow.get_text();
-                SecureStorage.storeApiKey(apiKey).catch(error => {
-                    // console.error('Automagic Panel Translator: Failed to save API key to keyring:', error);
-                });
+                SecureStorage.storeApiKey(apiKey).catch(() => {});
                 saveTimeoutId = null;
                 return GLib.SOURCE_REMOVE;
             });
@@ -375,6 +372,7 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
      * @private
      */
     async _fetchUsage(usageRow, usageBar) {
+        let translator = null;
         try {
             const apiKey = await SecureStorage.retrieveApiKey();
             if (!apiKey) {
@@ -382,45 +380,21 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
                 return;
             }
 
-            // Determine correct API base URL (free keys end with :fx)
-            const baseUrl = apiKey.endsWith(':fx')
-                ? 'https://api-free.deepl.com'
-                : 'https://api.deepl.com';
+            translator = new DeepLTranslator(apiKey);
+            const usage = await translator.getUsage();
+            const count = usage.character_count || 0;
+            const limit = usage.character_limit || 500000;
+            const percent = ((count / limit) * 100).toFixed(1);
 
-            const session = new Soup.Session();
-            const message = Soup.Message.new('GET', `${baseUrl}/v2/usage`);
-            message.get_request_headers().append('Authorization', `DeepL-Auth-Key ${apiKey}`);
-
-            session.send_and_read_async(
-                message,
-                GLib.PRIORITY_DEFAULT,
-                null,
-                (sess, result) => {
-                    try {
-                        const bytes = sess.send_and_read_finish(result);
-                        const responseText = new TextDecoder('utf-8').decode(bytes.get_data());
-
-                        if (message.get_status() !== 200) {
-                            usageRow.set_subtitle(_('Unable to fetch usage data'));
-                            return;
-                        }
-
-                        const usage = JSON.parse(responseText);
-                        const count = usage.character_count || 0;
-                        const limit = usage.character_limit || 500000;
-                        const percent = ((count / limit) * 100).toFixed(1);
-
-                        usageRow.set_subtitle(
-                            `${count.toLocaleString()} / ${limit.toLocaleString()} characters (${percent}%)`
-                        );
-                        usageBar.set_value(count / limit);
-                    } catch (error) {
-                        usageRow.set_subtitle(_('Error loading usage data'));
-                    }
-                }
+            usageRow.set_subtitle(
+                `${count.toLocaleString()} / ${limit.toLocaleString()} characters (${percent}%)`
             );
+            usageBar.set_value(count / limit);
         } catch (error) {
-            usageRow.set_subtitle(_('Unable to access keyring'));
+            usageRow.set_subtitle(_('Unable to fetch usage data'));
+        } finally {
+            if (translator)
+                translator.destroy();
         }
     }
 }
