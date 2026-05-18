@@ -2,6 +2,7 @@
   "uuid": "automagic-panel-translator@juan-de-costa-rica",
   "name": "Automagic Panel Translator",
   "description": "GNOME panel translator with automatic language detection, text selection support, and secure DeepL API key storage.",
+  "version": 6,
   "version-name": "1.3.0",
   "shell-version": [
     "48",
