@@ -26,7 +26,6 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         // API Key row - stored securely in GNOME Keyring
         const apiKeyRow = new Adw.PasswordEntryRow({
             title: _('DeepL API Key'),
-            subtitle: _('Changes take effect after restarting the extension'),
         });
         apiGroup.add(apiKeyRow);
 
@@ -212,15 +211,15 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 
         // Auto-copy toggles group
         const autoCopyGroup = new Adw.PreferencesGroup({
-            title: _('Auto-copy & Close'),
-            description: _('When enabled, translations are copied to clipboard and the popup closes automatically so you can paste immediately.'),
+            title: _('Auto-copy'),
+            description: _('Automatically copy translations to the clipboard.'),
         });
         page.add(autoCopyGroup);
 
         // Auto-copy to Main Language
         const autoCopyMainRow = new Adw.SwitchRow({
-            title: _('Auto-copy & close for Main Language'),
-            subtitle: _('Copy translation and close popup when translating foreign text to your main language.'),
+            title: _('Auto-copy for Main Language'),
+            subtitle: _('Copy translation when translating foreign text to your main language.'),
         });
         autoCopyGroup.add(autoCopyMainRow);
 
@@ -233,8 +232,8 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 
         // Auto-copy to Secondary Language
         const autoCopySecondaryRow = new Adw.SwitchRow({
-            title: _('Auto-copy & close for Secondary Language'),
-            subtitle: _('Copy translation and close popup when translating your main language to a foreign language.'),
+            title: _('Auto-copy for Secondary Language'),
+            subtitle: _('Copy translation when translating your main language to a foreign language.'),
         });
         autoCopyGroup.add(autoCopySecondaryRow);
 

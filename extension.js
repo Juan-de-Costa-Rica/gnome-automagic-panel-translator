@@ -355,18 +355,28 @@ const TranslatorIndicator = GObject.registerClass(
          * (EGO Compliance: User initiated action)
          * @private
          */
+        _sanitizeSelection(text) {
+            if (!text)
+                return '';
+            return text
+                .replace(/￼/g, '')
+                .replace(/[\x00-\x09\x0B\x0C\x0E-\x1F]/g, '')
+                .split('\n')
+                .filter(line => /[a-zA-ZÀ-ɏЀ-ӿ一-鿿぀-ゟ゠-ヿ가-힯0-9]/.test(line))
+                .join('\n')
+                .trim();
+        }
+
         _onShortcutTriggered() {
             if (!this.menu.isOpen)
                 this.menu.open(true);
-
-            this._triggeredByShortcut = true;
 
             // Read selection and translate directly, avoiding a race with the
             // menu-open callback's own clipboard read
             St.Clipboard.get_default().get_text(
                 St.ClipboardType.PRIMARY,
                 (clipboard, text) => {
-                    const selection = text ? text.trim() : '';
+                    const selection = this._sanitizeSelection(text);
                     if (selection) {
                         this._currentSelection = selection;
                         this._sourcePreview.set_text(selection);
@@ -410,7 +420,7 @@ const TranslatorIndicator = GObject.registerClass(
             St.Clipboard.get_default().get_text(
                 St.ClipboardType.PRIMARY,
                 (clipboard, primaryText) => {
-                    this._currentSelection = primaryText ? primaryText.trim() : '';
+                    this._currentSelection = this._sanitizeSelection(primaryText);
                     if (!this._currentSelection) {
                         this._sourcePreview.set_text(_('(No text selected)'));
                         this._sourcePreviewBox.set_reactive(false);
@@ -478,16 +488,12 @@ const TranslatorIndicator = GObject.registerClass(
                     formality
                 );
 
-                let copied = false;
-
                 if (result.detectedSourceLang && result.detectedSourceLang !== this._mainLanguage) {
-                    // Reading mode: foreign text → main language (already done in 1 call)
                     this._resultLabel.set_text(result.text);
                     this._lastTranslation = result.text;
                     this._setDirection(result.detectedSourceLang, this._mainLanguage);
-                    copied = this._autoCopyToClipboard(result.text, true);
+                    this._autoCopyToClipboard(result.text, true);
                 } else {
-                    // Writing mode: main language text → translate to secondary language
                     const secondaryResult = await this._translator.translate(
                         sourceText,
                         null,
@@ -499,16 +505,20 @@ const TranslatorIndicator = GObject.registerClass(
                     this._resultLabel.set_text(secondaryResult.text);
                     this._lastTranslation = secondaryResult.text;
                     this._setDirection(this._mainLanguage, this._currentSecondaryLang);
-                    copied = this._autoCopyToClipboard(secondaryResult.text, false);
+                    this._autoCopyToClipboard(secondaryResult.text, false);
                 }
 
-                // Only auto-close if text was copied — otherwise user needs to read the result
-                if (copied) {
-                    this._scheduleAutoClose();
-                }
             } catch (error) {
                 if (error.message === 'Translation cancelled')
                     return;
+
+                if (error.message.includes('Authentication failed') && !this._retryingAuth) {
+                    this._retryingAuth = true;
+                    await this._initializeTranslator();
+                    this._retryingAuth = false;
+                    await this._performTranslation(sourceText);
+                    return;
+                }
 
                 this._resultLabel.set_text(_('Error: %s').format(error.message));
             }
@@ -529,30 +539,6 @@ const TranslatorIndicator = GObject.registerClass(
             const toName = LANGUAGE_NAMES[toLang] || toLang;
             this._lastDirection = `${fromName} → ${toName}`;
             this._directionLabel.set_text(this._lastDirection);
-        }
-
-        /**
-         * Auto-close menu after shortcut-triggered translation
-         * Gives user ~1 second to see the result before closing
-         * @private
-         */
-        _scheduleAutoClose() {
-            if (!this._triggeredByShortcut)
-                return;
-
-            this._triggeredByShortcut = false;
-
-            if (this._autoCloseTimeoutId) {
-                GLib.Source.remove(this._autoCloseTimeoutId);
-            }
-
-            this._autoCloseTimeoutId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1000, () => {
-                this._autoCloseTimeoutId = null;
-                if (this.menu.isOpen) {
-                    this.menu.close(true);
-                }
-                return GLib.SOURCE_REMOVE;
-            });
         }
 
         /**
@@ -582,25 +568,17 @@ const TranslatorIndicator = GObject.registerClass(
          *
          * @param {string} text - Translated text to copy
          * @param {boolean} isMainLanguage - Whether the target language is the main language
-         * @returns {boolean} Whether the text was actually copied
          * @private
          */
         _autoCopyToClipboard(text, isMainLanguage) {
-            let shouldCopy = false;
+            const shouldCopy = isMainLanguage
+                ? this._settings.get_boolean('auto-copy-to-primary')
+                : this._settings.get_boolean('auto-copy-to-secondary');
 
-            if (isMainLanguage) {
-                shouldCopy = this._settings.get_boolean('auto-copy-to-primary');
-            } else {
-                shouldCopy = this._settings.get_boolean('auto-copy-to-secondary');
-            }
-
-            if (shouldCopy) {
+            if (shouldCopy)
                 this._manualCopyToClipboard(text);
-            } else {
+            else
                 this._copiedIndicator.visible = false;
-            }
-
-            return shouldCopy;
         }
 
         /**
@@ -622,12 +600,6 @@ const TranslatorIndicator = GObject.registerClass(
             if (this._menuOpenStateChangedId) {
                 this.menu.disconnect(this._menuOpenStateChangedId);
                 this._menuOpenStateChangedId = null;
-            }
-
-            // Cancel auto-close timer
-            if (this._autoCloseTimeoutId) {
-                GLib.Source.remove(this._autoCloseTimeoutId);
-                this._autoCloseTimeoutId = null;
             }
 
             // Cancel any pending async operations
