@@ -54,7 +54,9 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         });
 
         const page = new Adw.PreferencesPage({
-            title: _('General'),
+            // The underline makes Alt+G a keyboard shortcut to the page.
+            title: _('_General'),
+            use_underline: true,
             icon_name: 'preferences-system-symbolic',
         });
         page.add(buildApiGroup(window, cancellable));
@@ -65,7 +67,8 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         window.add(page);
 
         const notesPage = new Adw.PreferencesPage({
-            title: _('Style notes'),
+            title: _('_Style notes'),
+            use_underline: true,
             icon_name: 'document-edit-symbolic',
         });
         notesPage.add(buildStyleNotesGroup(window, settings));

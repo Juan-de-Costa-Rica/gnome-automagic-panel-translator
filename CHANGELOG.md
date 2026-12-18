@@ -14,7 +14,7 @@ A calmer popup and tidier Preferences. What the extension reads and sends has no
 - **Source preview:** at most two lines, cut with an ellipsis. The full text is still sent.
 - **Language pill:** the secondary language moved from a lone "Secondary language: …" line to a small pill with a cycle icon, on the same row as "English → Spanish". It shows only when the result went into a secondary language and there is more than one to choose from.
 - **Copy button:** a compact "Copy to clipboard" pill, right-aligned; after a copy it says "Copied" with a check.
-- **Preferences:** two pages, "General" and "Style notes". The shortcut row shows the keys as a compact label with an icon button to clear it. Shorter subtitles. A new "About" group shows the version and opens the website, the source code and the issue tracker when you click a row. "Check usage" stays clickable while a check runs, so keyboard focus is not lost; a second click during a check does nothing.
+- **Preferences:** two pages, "General" and "Style notes"; Alt+G and Alt+S switch between them. The shortcut row shows the keys as a compact label with an icon button to clear it. Shorter subtitles. A new "About" group shows the version and opens the website, the source code and the issue tracker when you click a row. "Check usage" stays clickable while a check runs, so keyboard focus is not lost; a second click during a check does nothing.
 
 ### Added
 - Smoke checks for the new layout: idle popup, pill hidden for a result in the main language or with one secondary language and shown with three, preview at most two lines, same popup width for short and long results, the theme icons the popup uses on GNOME 48 to 51, and the About links (opened in a stand-in browser that only records the address).
