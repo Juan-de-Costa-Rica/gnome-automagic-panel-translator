@@ -8,11 +8,9 @@ EXTENSION_UUID="automagic-panel-translator@juan-de-costa-rica"
 VERSION=$(grep -oP '"version":\s*\K\d+' metadata.json)
 ZIP_FILE="${EXTENSION_UUID}-v${VERSION}.zip"
 
-# Check if zip exists, build if not
-if [ ! -f "$ZIP_FILE" ]; then
-    echo "Package not found. Building extension package..."
-    ./package-flat.sh
-fi
+# Always build extension package to ensure latest code is used
+echo "Building extension package..."
+./package-flat.sh
 
 echo "Installing extension from $ZIP_FILE..."
 gnome-extensions install --force "$ZIP_FILE"

@@ -5,6 +5,21 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.3.1] - 2026-12-18
+
+### Fixed
+- **GNOME 51:** The extension failed to load with `No property vertical on StBoxLayout`. GNOME 51 removed the `vertical` property; the popup now uses `orientation`.
+- **Compatibility:** Declared support for GNOME Shell 51.
+
+### Added
+- `tools/smoke-headless.sh` loads a package in a throwaway headless GNOME Shell and reports the extension state.
+
+## [1.2.2] - 2026-01-13
+
+### Changed
+- **UI:** Renamed "Translate to:" back to "Secondary Language:".
+- **UX:** Clicking a secondary language button now immediately triggers a translation into that language.
+
 ## [1.2.1] - 2026-01-13
 
 ### Fixed
