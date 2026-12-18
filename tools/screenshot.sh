@@ -9,6 +9,7 @@
 #
 # Usage: tools/screenshot.sh EXTENSION_ZIP OUT.png [UUID]
 # Demo text comes from APT_SHOT_SOURCE, APT_SHOT_DIRECTION and APT_SHOT_RESULT.
+# APT_SHOT_SCHEME (default, prefer-light or prefer-dark) sets the shell's color scheme.
 # Run it where gnome-shell is installed (bluefin), not on the chepe box.
 # Exit: 0 when the PNG exists, 1 otherwise.
 set -u
@@ -25,13 +26,14 @@ chmod 700 "$T/run"
 cp "$HELPER_DIR"/metadata.json "$HELPER_DIR"/extension.js "$T/data/gnome-shell/extensions/$HELPER/"
 
 export XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run"
-export APT_SHOT_OUT="$T/shot.png" APT_SHOT_UUID="$UUID"
+export APT_SHOT_OUT="$T/shot.png" APT_SHOT_UUID="$UUID" APT_SHOT_SCHEME="${APT_SHOT_SCHEME:-}"
 export APT_SHOT_SOURCE="${APT_SHOT_SOURCE:-}" APT_SHOT_DIRECTION="${APT_SHOT_DIRECTION:-}" APT_SHOT_RESULT="${APT_SHOT_RESULT:-}"
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 
 dbus-run-session -- bash -c '
   gsettings set org.gnome.shell enabled-extensions "[\"'"$UUID"'\", \"'"$HELPER"'\"]"
   gsettings set org.gnome.shell disable-user-extensions false
+  [ -n "$APT_SHOT_SCHEME" ] && gsettings set org.gnome.desktop.interface color-scheme "$APT_SHOT_SCHEME"
   gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800 --wayland-display apt-shot >"'"$T"'/shell.log" 2>&1 &
   PID=$!
   for i in $(seq 1 40); do

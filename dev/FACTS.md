@@ -137,6 +137,28 @@ extension zip is the 1.4.0 build from `79fb267`.
 - 2026-12-18: `accessories-character-map-symbolic` exists on GNOME 51 only
   under `/usr/share/icons/Adwaita/symbolic/legacy/`.
 
+- 2026-12-18, 1.4.1 smoke test on GNOME 51.1, bluefin: a virtual keyboard
+  (`seat.create_virtual_device(KEYBOARD_DEVICE)`, `notify_keyval`) types into
+  a GTK/libadwaita Preferences window in the headless shell. The window has
+  keyboard focus on open, with the key row focused. Ctrl+V pastes from the
+  shell's `St.Clipboard` CLIPBOARD into the key row. Uppercase letters and
+  `:` need no explicit Shift. The first Shift+Tab from the key row wraps to
+  the Check usage button; then the stops run backward: usage row, Clear, Set,
+  shortcut row, then the note entries (focus selects the entry's text). The
+  "API key saved" toast takes one stop while it shows (about 5 s). Pressing
+  Check usage disables the button for the call, and GTK then drops the focus,
+  so press it last. Capture with Ctrl+Alt+Y gives `<Control><Alt>y`.
+- 2026-12-18: the Preferences process is a separate gjs process. The smoke
+  script rewrites the `FREE_API` constant in the throwaway copy of
+  `lib/translator.js` after the shell part ends, so Check usage reaches the
+  fake DeepL; nothing leaves the machine. Check usage with the typed key
+  showed "7,365 of 500,000 characters (1.5%)" in the screenshot.
+- 2026-12-18: the panel icon (`icons/automagic-translate-symbolic.svg`)
+  draws in the headless shell and takes the panel's foreground color like the
+  Wi-Fi icon beside it, in the default, `prefer-light` and `prefer-dark`
+  color schemes. The stock panel is dark in all three, so a light panel was
+  not seen; the SVG on a light background shows the dark-on-light form.
+
 ## GitHub and the site
 
 - 2026-12-18: github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator is
@@ -156,8 +178,18 @@ extension zip is the 1.4.0 build from `79fb267`.
   and Free key. Key found. EN to ES with a tico note: 200, "cuarto", usted.
   ES to EN, target `EN`, with a note: 200, styleNoteSkipped=false, so `EN`
   accepts custom instructions. Usage call: 7365 of 500000 characters.
-- 2026-12-18: the 400 retry without the note is proven only against the
-  local fake DeepL in the smoke test.
+- 2026-12-18 ~18:30 UTC, seen by the parent chat with Juan's Free key:
+  `custom_instructions: ["Casual tone."]` answered 200 for FI HU PL TR UK JA
+  ZH ID NB EL LT AR KO, so no target language refused a note. Exact 400
+  bodies seen: a note over 300 characters gives
+  `{"message":"Each custom_instruction can only be 300 characters long."}`;
+  a bad target gives
+  `{"message":"Bad request. Reason: Value for 'target_lang' not supported."}`.
+  1.4.1 retries without the note only when the message matches
+  `/instruction/i` (the first body), and the hint shows DeepL's message. The
+  smoke test's fake DeepL answers these two real bodies. A 400 for an
+  unsupported language with a note has never been seen, so that branch is
+  proven only against the fake.
 
 - Header auth `Authorization: DeepL-Auth-Key KEY` is required (query-string
   auth stopped working in 2025-11; commit `d4954ae`).

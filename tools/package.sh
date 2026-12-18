@@ -2,9 +2,10 @@
 # package.sh: build the extensions.gnome.org zip of this branch.
 #
 # Puts the runtime files at the zip root: metadata.json, the JS modules,
-# stylesheet.css, the schema XML and LICENSE. Never ships gschemas.compiled
-# (GNOME 45+ compiles schemas on install), dev docs or tools. Needs only
-# python3, no zip binary. Checks the result before it reports success.
+# stylesheet.css, icons/*.svg, the schema XML and LICENSE. Never ships
+# gschemas.compiled (GNOME 45+ compiles schemas on install), dev docs or
+# tools. Needs only python3, no zip binary. Checks the result before it
+# reports success.
 #
 # Usage: tools/package.sh [OUT_DIR]     (default OUT_DIR: dist/)
 # Output: OUT_DIR/<uuid>.v<version-name>.zip, path printed on the last line.
@@ -23,6 +24,7 @@ root, out_dir = pathlib.Path(sys.argv[1]), pathlib.Path(sys.argv[2])
 meta = json.loads((root / 'metadata.json').read_text())
 files = ['metadata.json', 'extension.js', 'indicator.js', 'prefs.js', 'stylesheet.css', 'LICENSE']
 files += sorted(str(p.relative_to(root)) for p in (root / 'lib').glob('*.js'))
+files += sorted(str(p.relative_to(root)) for p in (root / 'icons').glob('*.svg'))
 files += [f"schemas/{meta['settings-schema']}.gschema.xml"]
 
 missing = [f for f in files if not (root / f).is_file()]

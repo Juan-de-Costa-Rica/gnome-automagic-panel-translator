@@ -8,7 +8,9 @@
 # which drives the popup against a local fake DeepL and a private secret
 # service (oo7-daemon or gnome-keyring-daemon, HOME in the temp dir), checks each step,
 # then waits while this script opens the preferences window inside the
-# headless shell and screenshots it. Prints the checks, every log line that
+# headless shell, where the helper types into it with a virtual keyboard
+# and screenshots it. Preferences talk to the fake DeepL too: the script
+# rewrites the Free endpoint in the throwaway copy of lib/translator.js. Prints the checks, every log line that
 # names the extension or a JS error, and the extension state.
 #
 # The tested extension's uuid comes from the zip's metadata.json, so the same
@@ -79,7 +81,7 @@ ENABLED="[$ENABLED]"
 echo "== testing $UUID, $HELPER_NOTE${OTHERS:+, also enabled:$OTHERS}"
 
 export XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run"
-export APT_SMOKE_OUT="$T/checks.json" APT_SMOKE_UUID="$UUID" ENABLED SECS FULL UUID OTHERS T
+export APT_SMOKE_OUT="$T/checks.json" APT_SMOKE_UUID="$UUID" ENABLED SECS FULL UUID OTHERS T EXT_DIR
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 
 # Everything on the private bus, the prefs app included, logs to session.log.
@@ -99,6 +101,12 @@ dbus-run-session -- bash -c '
   sleep "$SECS"
   if [ "$FULL" = 1 ]; then
     for i in $(seq 1 60); do [ -e "$APT_SMOKE_OUT.ui-done" ] || [ -e "$APT_SMOKE_OUT.done" ] && break; sleep 1; done
+    # The prefs process is a separate gjs process: point its Free endpoint at
+    # the fake DeepL the helper keeps running, in this throwaway copy only.
+    # The shell side already loaded the module and has its own check that the
+    # Free key used the Free endpoint.
+    PORT=$(cat "$APT_SMOKE_OUT.port" 2>/dev/null)
+    [ -n "$PORT" ] && sed -i "s|^const FREE_API = .*|const FREE_API = '"'"'http://127.0.0.1:$PORT/v2'"'"';|" "$EXT_DIR/$UUID/lib/translator.js"
     dbus-update-activation-environment WAYLAND_DISPLAY=apt-smoke
     WAYLAND_DISPLAY=apt-smoke gnome-extensions prefs "$UUID"
     for i in $(seq 1 40); do [ -e "$APT_SMOKE_OUT.done" ] && break; sleep 1; done

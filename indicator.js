@@ -30,6 +30,7 @@ import {DeepLTranslator} from './lib/translator.js';
 
 const SHORTCUT_KEY = 'translate-shortcut';
 const PREVIEW_LENGTH = 300;
+const PANEL_ICON = 'automagic-translate-symbolic';
 
 /**
  * Clean a selection before it is shown or sent: drop the object replacement
@@ -68,8 +69,9 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._cancellable = new Gio.Cancellable();
         this._translator = null;
 
+        // Our own file: themed icon names come and go between GNOME versions.
         this.add_child(new St.Icon({
-            icon_name: 'accessories-character-map-symbolic',
+            gicon: Gio.icon_new_for_string(`${extension.path}/icons/${PANEL_ICON}.svg`),
             style_class: 'system-status-icon',
         }));
         this._buildPopup();
@@ -268,7 +270,8 @@ class TranslatorIndicator extends PanelMenu.Button {
             }
 
             this._directionLabel.text = `${getLanguageName(result.detectedSourceLang)} → ${getLanguageName(target)}`;
-            this._noteHint.text = _('Style note not supported for %s; translated without it.').format(getLanguageName(target));
+            this._noteHint.text = _('Style note not used for %s (DeepL: %s). Translated without it.')
+                .format(getLanguageName(target), result.styleNoteReason);
             this._noteHint.visible = result.styleNoteSkipped;
             this._resultLabel.text = result.text;
             this._copyButton.label = _('Copy to clipboard');
