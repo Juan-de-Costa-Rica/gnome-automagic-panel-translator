@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="color-scheme" content="dark light">
 <title>Automagic Panel Translator: make translation less annoying</title>
-<meta name="description" content="A GNOME Shell extension. Select text, click the panel icon, read the DeepL translation. Plus edition on GitHub now. Standard edition for extensions.gnome.org coming.">
+<meta name="description" content="A GNOME Shell extension. Select text, open the panel menu, read the DeepL translation. Available on GitHub now. The CTT Edition (Click To Translate) is coming to extensions.gnome.org.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230d1117'/%3E%3Ctext x='16' y='23' font-size='19' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='%2301cdfe'%3EA%3C/text%3E%3C/svg%3E">
 <style>
 :root {
@@ -170,8 +170,8 @@ footer p { margin: 0 auto; }
   td { border: 0; padding: 0.3rem 0; }
   td:first-child { font-weight: 700; padding-bottom: 0.4rem; }
   td:not(:first-child)::before { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
-  td:nth-child(2)::before { content: 'Plus'; }
-  td:nth-child(3)::before { content: 'Standard'; }
+  td:nth-child(2)::before { content: 'Automagic Panel Translator'; }
+  td:nth-child(3)::before { content: 'CTT Edition'; }
   .code-block { padding: 1.6rem 0.9rem 1rem; }
   .code-block pre { font-size: 0.82rem; }
   .cta-box { padding: 2rem 1rem; }
@@ -200,21 +200,21 @@ footer p { margin: 0 auto; }
     <div class="hero-grid">
       <div>
         <h1>Make translation <span class="highlight">less annoying</span>.</h1>
-        <p class="tagline">Select text, click the panel icon, read the translation. No new window, no browser tab, no copy and paste between apps. A GNOME Shell extension that runs on DeepL.</p>
+        <p class="tagline">Select text, open the panel menu, read the translation. No new window, no browser tab, no copy and paste between apps. A GNOME Shell extension that runs on DeepL.</p>
 
         <div class="hero-stats">
           <div class="stat"><span class="stat-number">500k</span><span class="stat-label">free characters a month with DeepL API Free</span></div>
           <div class="stat"><span class="stat-number">30</span><span class="stat-label">languages</span></div>
-          <div class="stat"><span class="stat-number">1 click</span><span class="stat-label">from selection to result, in Plus</span></div>
+          <div class="stat"><span class="stat-number">1 click</span><span class="stat-label">from selection to result, or one key: Super+T</span></div>
         </div>
 
-        <a href="#plus" class="cta-primary">Get Plus now</a>
+        <a href="#main" class="cta-primary">Get it now</a>
         <a href="#editions" class="cta-secondary">Compare the editions</a>
       </div>
 
       <figure class="shot">
-        <img src="popup.png" width="472" height="235" alt="The Plus popup under the GNOME top bar. The English sentence that was sent, the direction English to Spanish, the Spanish result and a Copied button with a check mark.">
-        <figcaption>The Plus edition popup in GNOME Shell 51. The text is demo text set by a script, not a live DeepL result.</figcaption>
+        <img src="popup.png" width="472" height="235" alt="The Automagic Panel Translator popup under the GNOME top bar. The English sentence that was sent, the direction English to Spanish, the Spanish result and a Copied button with a check mark.">
+        <figcaption>The popup in GNOME Shell 51. The text is demo text set by a script, not a live DeepL result.</figcaption>
       </figure>
     </div>
   </div>
@@ -253,25 +253,25 @@ footer p { margin: 0 auto; }
 
     <div class="cards two">
       <div class="card">
-        <h3>Automagic Panel Translator Plus <span class="badge">available now</span></h3>
-        <p>The full edition, from a GitHub zip. It reads your selection and translates the moment you open the popup, and it has a Super+T shortcut. It does things the extensions.gnome.org rules do not allow, so it will not be on that site. Branch <code>plus</code>.</p>
+        <h3>Automagic Panel Translator <span class="badge">available now</span></h3>
+        <p>The full edition, from a GitHub zip. It reads your selection and translates the moment you open the popup, and Super+T does the same from the keyboard. It can copy the result for you. It does things the extensions.gnome.org rules do not allow, so it will not be on that site. Branch <code>main</code>.</p>
       </div>
       <div class="card">
-        <h3>Automagic Panel Translator <span class="badge soon">coming to extensions.gnome.org</span></h3>
-        <p>The standard edition follows every extensions.gnome.org rule: nothing is read or sent until you click. It is not approved yet. Until it is, you can also take it from GitHub. Branch <code>main</code>.</p>
+        <h3>Automagic Panel Translator (CTT Edition) <span class="badge soon">coming to extensions.gnome.org</span></h3>
+        <p>CTT means Click To Translate. This edition follows every extensions.gnome.org rule: nothing is read or sent until you click. It is not approved yet. Until it is, you can take it from GitHub. Branch <code>ctt</code>.</p>
       </div>
     </div>
 
     <div class="table-wrap">
     <table>
-      <thead><tr><th>Behaviour</th><th>Plus</th><th>Standard</th></tr></thead>
+      <thead><tr><th>Behaviour</th><th>Automagic Panel Translator</th><th>CTT Edition</th></tr></thead>
       <tbody>
         <tr><td>Open the popup</td><td>Reads the selection and translates at once.</td><td>Shows a &ldquo;Translate selected text&rdquo; button. Reads nothing yet.</td></tr>
         <tr><td>Text source</td><td>The selection. An optional setting, off by default, sends what you copied last when nothing is selected.</td><td>The selection, read when you click.</td></tr>
         <tr><td>Keyboard shortcut</td><td>Super+T by default.</td><td>Off until you set one in preferences. Its label says it sends the selection to DeepL.</td></tr>
         <tr><td>Copy the result</td><td>The button, plus auto-copy settings per direction. Auto-copy replaces what was on your clipboard, and the preferences say so. Into a secondary language is on by default; into your main language is off.</td><td>A &ldquo;Copy to clipboard&rdquo; button.</td></tr>
         <tr><td>Close after shortcut and copy</td><td>Optional, off by default. It only applies when auto-copy is on for that direction, so you can paste at once.</td><td>No.</td></tr>
-        <tr><td>Change target language</td><td>Translates again at once, when the change alters the result.</td><td>Translates again only if you already translated this text.</td></tr>
+        <tr><td>Change target language</td><td>Translates again at once, when the change alters the result.</td><td>Used by your next click on Translate.</td></tr>
         <tr><td>Style notes</td><td>Yes.</td><td>Yes.</td></tr>
         <tr><td>Where to get it</td><td>GitHub only.</td><td>GitHub now. extensions.gnome.org after approval.</td></tr>
       </tbody>
@@ -279,7 +279,7 @@ footer p { margin: 0 auto; }
     </div>
 
     <div class="note">
-      <p><strong>Why two.</strong> extensions.gnome.org reviewers do not accept an extension that reads the clipboard or sends text to a server without a clear user action. The standard edition waits for your click. Plus does not wait. Plus is open source and not hidden: it is just not eligible for that site. Each edition has its own ID, so one never overwrites the other. They can run together without clashing, with separate shortcuts and one shared key, but you would see two panel icons, so enable one.</p>
+      <p><strong>Why two.</strong> extensions.gnome.org reviewers do not accept an extension that reads the clipboard or sends text to a server without a clear user action. The CTT Edition waits for your click. The main edition does not wait. It is open source and not hidden: it is just not eligible for that site. Each edition has its own ID, so one never overwrites the other. They can run together without clashing, with separate shortcuts and one shared key, but you would see two panel icons, so enable one. The CTT Edition's icon has a small pointer, so you can tell them apart.</p>
     </div>
   </div>
 </section>
@@ -289,25 +289,11 @@ footer p { margin: 0 auto; }
     <h2>Installation</h2>
     <p>Takes about two minutes. You need GNOME Shell 48 to 51 and a <a href="#deepl">DeepL API key</a>. GNOME Shell must restart to see a new extension: on Wayland, log out and back in.</p>
 
-    <h3 id="plus">Plus edition (GitHub) <span class="badge">available now</span></h3>
+    <h3 id="main">Automagic Panel Translator (GitHub) <span class="badge">available now</span></h3>
     <p>COPY THIS. Step 1 downloads and installs the zip. Log out and back in. Step 2 enables it and opens Preferences.</p>
     <div class="code-block">
-<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.1/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip
-gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip</code></pre>
-    </div>
-    <p>Now log out and back in (Wayland). Then COPY THIS:</p>
-    <div class="code-block">
-<pre><code>gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
-gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
-# paste your DeepL key in the window that opens</code></pre>
-    </div>
-    <p>Plus does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.1">Plus release page</a> when a new release appears.</p>
-
-    <h3 id="standard">Standard edition (GitHub) <span class="badge soon">coming to extensions.gnome.org</span></h3>
-    <p>COPY THIS. Same steps. This edition is not on extensions.gnome.org yet, so take the zip from GitHub.</p>
-    <div class="code-block">
-<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.1/automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip</code></pre>
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.5.0/automagic-panel-translator@juan-de-costa-rica.v1.5.0.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.5.0.zip</code></pre>
     </div>
     <p>Now log out and back in (Wayland). Then COPY THIS:</p>
     <div class="code-block">
@@ -315,7 +301,29 @@ gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v
 gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
-    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.1">v1.4.1</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
+    <p>It does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/latest">latest release page</a> when a new release appears.</p>
+
+    <h3 id="ctt">CTT Edition (GitHub) <span class="badge soon">coming to extensions.gnome.org</span></h3>
+    <p>COPY THIS. Same steps. This edition is not on extensions.gnome.org yet, so take the zip from GitHub.</p>
+    <div class="code-block">
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/ctt-v1.5.0/automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.0.zip
+gnome-extensions install --force automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.0.zip</code></pre>
+    </div>
+    <p>Now log out and back in (Wayland). Then COPY THIS:</p>
+    <div class="code-block">
+<pre><code>gnome-extensions enable automagic-panel-translator-ctt@juan-de-costa-rica
+gnome-extensions prefs automagic-panel-translator-ctt@juan-de-costa-rica
+# paste your DeepL key in the window that opens</code></pre>
+    </div>
+    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/ctt-v1.5.0">ctt-v1.5.0</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
+
+    <h3 id="upgrade">Coming from 1.4?</h3>
+    <p>Version 1.5.0 renamed the editions. Your DeepL key carries over.</p>
+    <ul class="feature-list">
+      <li>Used Plus? It is now the main edition. Install it with the first block above. Copy your Plus settings with <code>tools/migrate-settings.sh</code> from the <code>main</code> branch, or set them again in Preferences. Then remove Plus: <code>gnome-extensions uninstall automagic-panel-translator-plus@juan-de-costa-rica</code>.</li>
+      <li>Used the standard edition? Its ID now belongs to the main edition, and your settings stay with that ID. To switch to the main edition, install it over the old one. To keep Click To Translate, run <code>gnome-extensions uninstall automagic-panel-translator@juan-de-costa-rica</code>, install the CTT Edition with the second block and set your preferences again.</li>
+    </ul>
+    <p>The <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/blob/main/CHANGELOG.md">changelog</a> has the details.</p>
   </div>
 </section>
 
@@ -325,8 +333,8 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
     <ol class="steps">
       <li>Set your main language, and up to three secondary languages, in preferences.</li>
       <li>Select text in any app.</li>
-      <li>Open the panel menu. Plus translates now, and opening the menu again on the same selection reuses the result. The standard edition shows <strong>Translate selected text</strong>: click it, and the popup shows the exact text it sent.</li>
-      <li>Click <strong>Copy to clipboard</strong>, or click the secondary language button to change the target.</li>
+      <li>Open the panel menu, or press Super+T. The main edition translates now, and opening the menu again on the same selection reuses the result. The CTT Edition shows <strong>Translate selected text</strong>: click it, and the popup shows the exact text it sent.</li>
+      <li>Click <strong>Copy to clipboard</strong>. When the result went into a secondary language and you have more than one, a small language pill next to the direction switches the target.</li>
     </ol>
 
     <h3>Translation logic</h3>
@@ -337,7 +345,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
     <p>DeepL detects the source language, so there is no mode to switch.</p>
 
     <h3>Style notes</h3>
-    <p>In preferences, the <strong>Style notes</strong> group has one row for your main language and one for each secondary language. Write up to 300 characters about how translations into that language should read, for example <em>Costa Rican Spanish, casual but professional</em>. The extension sends the note to DeepL as custom instructions with every translation into that language. The first row, <strong>All languages</strong>, holds a note for every translation, such as <em>casual, never stiff</em>; it is sent first, before the language's own note. Leave a row empty to use DeepL's default.</p>
+    <p>Preferences has a <strong>Style notes</strong> page. Its first row, <strong>All languages</strong>, holds a note for every translation, such as <em>casual, never stiff</em>; it is sent first. Then comes one row for your main language and one for each secondary language. Write up to 300 characters about how translations into that language should read, for example <em>Costa Rican Spanish, casual but professional</em>. The extension sends the note to DeepL as custom instructions with every translation into that language, after the note for all languages. Leave a row empty to use DeepL's default.</p>
     <p>If DeepL refuses the note for a language, the extension translates again without it and tells you. The translation does not fail because of the note.</p>
   </div>
 </section>
@@ -350,7 +358,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
       <li>Copy the authentication key from your DeepL account page.</li>
       <li>Open the extension preferences, paste the key into <strong>DeepL API key</strong>, and save.</li>
     </ol>
-    <p>A free key ends in <code>:fx</code>. The extension reads that and uses the Free endpoint, <code>api-free.deepl.com</code>. Any other key uses the Pro endpoint, <code>api.deepl.com</code>. The <strong>Check usage</strong> button in preferences shows how many characters you have used. DeepL is contacted only when you click it.</p>
+    <p>A free key ends in <code>:fx</code>. The extension reads that and uses the Free endpoint, <code>api-free.deepl.com</code>. Any other key uses the Pro endpoint, <code>api.deepl.com</code>. The <strong>Check usage</strong> button in preferences shows how many characters you have used: it asks DeepL for your character count when you click it.</p>
   </div>
 </section>
 
@@ -362,8 +370,8 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
       <div class="card">
         <h3>What it reads</h3>
         <ul>
-          <li>The selected text, when you ask for a translation. Plus also does this when you open the popup or press its shortcut.</li>
-          <li>Plus only, and only if you turn it on: the clipboard, when nothing is selected. It then sends what you copied last.</li>
+          <li>The selected text, when you ask for a translation. The main edition asks by itself when you open the popup or press its shortcut; the CTT Edition waits for your click.</li>
+          <li>Main edition only, and only if you turn it on: the clipboard, when nothing is selected. It then sends what you copied last.</li>
         </ul>
       </div>
       <div class="card">
@@ -377,7 +385,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
       <div class="card">
         <h3>What it writes</h3>
         <ul>
-          <li>The clipboard, with the translation, when you click Copy. Plus can also auto-copy, which replaces what was on the clipboard. Auto-copy into a secondary language is on by default in Plus.</li>
+          <li>The clipboard, with the translation, when you click Copy. The main edition can also auto-copy, which replaces what was on the clipboard. Auto-copy into a secondary language is on by default there.</li>
           <li>Your settings and style notes, in the normal GNOME settings store (dconf).</li>
         </ul>
       </div>
@@ -398,11 +406,12 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
     <h2>FAQ</h2>
     <details><summary>Does it work without a DeepL key?</summary><p>No. It has no built-in translator. The free DeepL API plan is enough for normal use.</p></details>
     <details><summary>Does it work offline?</summary><p>No. Every translation is a request to DeepL.</p></details>
-    <details><summary>Why is the standard edition not on extensions.gnome.org yet?</summary><p>No version is approved yet. Earlier versions were rejected for reading the clipboard and sending it when the menu opens. The standard edition was rebuilt so that nothing is read or sent before you click, and it will be submitted again.</p></details>
+    <details><summary>Why is the CTT Edition not on extensions.gnome.org yet?</summary><p>No version is approved yet. Earlier versions were rejected for reading the clipboard and sending it when the menu opens. The CTT Edition (Click To Translate) was rebuilt so that nothing is read or sent before you click, and it will be submitted again.</p></details>
+    <details><summary>Why a new name in 1.5.0?</summary><p>The full edition is the one most people want, so it now carries the plain name. The edition for extensions.gnome.org is the CTT Edition: not less, it just waits for your click. See <a href="#upgrade">Coming from 1.4?</a></p></details>
     <details><summary>Can I run both editions?</summary><p>Yes. They do not clash: each has its own settings and shortcut, and they share one DeepL key. You would get two panel icons, so most people enable one.</p></details>
     <details><summary>Why did the extension stop working after a GNOME update?</summary><p>Each GNOME release can change shell internals. Version 1.3.1 fixed the load error on GNOME 51. Open an issue with your GNOME version if it breaks again.</p></details>
     <details><summary>Does it run on X11?</summary><p>The code does not depend on the display server, but it has been tested on Wayland only. If it fails on X11, open an issue.</p></details>
-    <details><summary>How do I remove it?</summary><p><code>gnome-extensions uninstall automagic-panel-translator-plus@juan-de-costa-rica</code> (or the standard ID). Delete the entry labelled &ldquo;DeepL API key (Automagic Panel Translator)&rdquo; in Passwords and Keys if you also want the stored key gone.</p></details>
+    <details><summary>How do I remove it?</summary><p><code>gnome-extensions uninstall automagic-panel-translator@juan-de-costa-rica</code> (or <code>automagic-panel-translator-ctt@juan-de-costa-rica</code> for the CTT Edition). Delete the entry labelled &ldquo;DeepL API key (Automagic Panel Translator)&rdquo; in Passwords and Keys if you also want the stored key gone.</p></details>
   </div>
 </section>
 
@@ -435,7 +444,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
       <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator">Source</a>
       <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases">Releases</a>
       <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/blob/main/CHANGELOG.md">Changelog</a>
-      <span>extensions.gnome.org (coming, not approved yet)</span>
+      <span>CTT Edition on extensions.gnome.org (coming, not approved yet)</span>
     </div>
   </div>
 </footer>

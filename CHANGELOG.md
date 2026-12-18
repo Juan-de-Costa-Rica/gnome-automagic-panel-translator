@@ -5,20 +5,36 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.2] - 2026-12-18
+## [1.5.0] - 2026-12-18
 
-Plus 1.4.2, merged from the extensions.gnome.org edition 1.4.2: a calmer popup and tidier Preferences. What Plus reads and sends has not changed.
+Plus is now the main product, with the plain name: **Automagic Panel Translator**. It reads your selection and translates as soon as you open the menu or press Super+T. The edition for extensions.gnome.org is now the **CTT Edition**; CTT means Click To Translate, because it waits for your click. 1.5.0 also brings the popup and Preferences work of 1.4.2, which was never released on its own, and three fixes.
 
 ### Changed
+- **New identity:** uuid `automagic-panel-translator@juan-de-costa-rica`, settings schema and path `org.gnome.shell.extensions.automagic-panel-translator`, gettext domain `automagic-panel-translator`, shortcut setting `translate-shortcut`. The popup header says "Automagic Panel Translator".
+- **Panel icon:** the speech bubbles without the plus sign. The CTT Edition's icon has a small pointer instead.
+- **Branch and tags:** this edition moved from GitHub branch `plus` to `main`, and its tags from `plus-v*` to `v*`. Its releases are marked Latest.
+- **Preferences:** the "Automatic actions" group text no longer says "Plus". The "DeepL usage" group says "Check usage asks DeepL for your character count." Before, it said DeepL is contacted only on "Check usage", which read false next to translate on open. "Report a problem" opens the issue tracker; before it opened a broken address under the `plus` branch.
+
+### Fixed
+- **Clipboard fallback:** a result you copied (or auto-copied) is no longer sent back to DeepL. Before, the guard held for one popup open and missed results with several paragraphs. Now the clipboard counts as nothing for as long as it still holds the last result the extension wrote, compared without regard to spacing.
+- **Language pill during a request:** clicking the pill while a translation runs now cancels it and sends again to the new language. Before, the pill showed the new language next to a result in the old one.
+
+### What users of 1.4.x must do
+- **You used Plus** (`automagic-panel-translator-plus@juan-de-costa-rica`): install the `v1.5.0` zip. Copy your settings with `tools/migrate-settings.sh` from this branch (`--dry-run` first shows what it would copy; it saves a backup and prints the undo), or set them again in Preferences. Then run `gnome-extensions uninstall automagic-panel-translator-plus@juan-de-costa-rica`. Your DeepL key is kept: every edition reads the same keyring entry.
+- **You used the 1.4.x standard edition** (`automagic-panel-translator@juan-de-costa-rica`): this edition now has that ID. Installing the `v1.5.0` zip replaces the standard edition with this one and keeps your settings, so opening the menu starts translating at once. To keep Click To Translate, install the CTT Edition instead (see its changelog on the `ctt` branch).
+
+### Also in 1.5.0 (first shipped here; was 1.4.2)
+
+#### Changed
 - **Popup layout:** one width (420 px) whatever the text, and one spacing rhythm (12 px between sections, 6 px between rows). The title is smaller and lighter.
-- **No Translate button and no hint in the popup:** opening the menu and the shortcut already translate, and while the menu is open the selection cannot change, so the button only repeated the same request. The disclosure now opens the "Automatic actions" group in Preferences: "Plus reads your selection and sends it to DeepL as soon as you open the menu or press the shortcut. Copying replaces what is on your clipboard."
+- **No Translate button and no hint in the popup:** opening the menu and the shortcut already translate, and while the menu is open the selection cannot change, so the button only repeated the same request. The disclosure now opens the "Automatic actions" group in Preferences: "Opening the menu or pressing the shortcut sends your selection to DeepL at once. Copying replaces what is on your clipboard."
 - **Nothing selected:** the result box says "Select some text, then open this menu or press Super+T.", with your real shortcut, or without that part when none is set.
 - **Source preview:** at most two lines, cut with an ellipsis. The full text is still sent.
-- **Language pill:** the secondary language moved from a lone "Secondary language: …" line to a small pill with a cycle icon, on the same row as "English → Spanish". It shows only when the result went into a secondary language and there is more than one to choose from (Plus starts with one, Spanish).
+- **Language pill:** the secondary language moved from a lone "Secondary language: …" line to a small pill with a cycle icon, on the same row as "English → Spanish". It shows only when the result went into a secondary language and there is more than one to choose from (this edition starts with one, Spanish).
 - **Copy button:** a compact "Copy to clipboard" pill, right-aligned; after a copy, or an auto-copy, it says "Copied" with a check.
 - **Preferences:** two pages, "General" and "Style notes"; Alt+G and Alt+S switch between them. The shortcut row shows the keys as a compact label with an icon button to clear it. Shorter subtitles, without "On by default" and "Off by default". A new "About" group shows the version and opens the website, the source code and the issue tracker when you click a row. "Check usage" stays clickable while a check runs, so keyboard focus is not lost; a second click during a check does nothing.
 
-### Added
+#### Added
 - Smoke checks for the new layout: no Translate button and no hint, the nothing-selected message with and without a shortcut, pill hidden for a result in the main language or with one secondary language and shown with three, preview at most two lines, same popup width for short and long results, the theme icons the popup uses on GNOME 48 to 51, and the About links (opened in a stand-in browser that only records the address).
 - `tools/screenshot.sh` drives the real popup of either edition with a fake DeepL client, for any state: result, long result, nothing selected, several languages, light or dark.
 

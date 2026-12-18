@@ -13,11 +13,11 @@
 # UUID defaults to the one in the zip's metadata.json. The state comes from:
 #   APT_SHOT_SELECTION  text put in the primary selection ('' = nothing selected)
 #   APT_SHOT_RESULT     the fake translation; APT_SHOT_DETECTED its source language (default EN)
-#   APT_SHOT_TRANSLATE  1 clicks "Translate selected text" (standard edition; Plus translates on open)
+#   APT_SHOT_TRANSLATE  1 clicks "Translate selected text" (CTT Edition; the main product translates on open)
 #   APT_SHOT_LANGUAGES  sets available-languages, for example ES,FR,DE
 #   APT_SHOT_SCROLL     1 scrolls the result halfway down
 #   APT_SHOT_SCHEME     default, prefer-light or prefer-dark: the shell's color scheme
-# Run it where gnome-shell is installed (bluefin), not on the chepe box.
+# Run it on a GNOME desktop where gnome-shell is installed.
 # Exit: 0 when the PNG exists, 1 otherwise.
 set -u
 

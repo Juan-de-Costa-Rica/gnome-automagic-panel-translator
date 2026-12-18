@@ -15,7 +15,7 @@ Say what you found, how to reproduce it, and which edition and GNOME Shell versi
 
 ## How the key is handled
 
-- The key lives in GNOME Keyring through libsecret, in an entry labelled "DeepL API key (Automagic Panel Translator)". The standard and Plus editions share it.
+- The key lives in GNOME Keyring through libsecret, in an entry labelled "DeepL API key (Automagic Panel Translator)". Both editions, Automagic Panel Translator and the CTT Edition, share it.
 - The extension sends the key only to `api-free.deepl.com` or `api.deepl.com`, in an `Authorization` header over HTTPS. A key that ends in `:fx` selects the free host.
 - The key is not written to dconf or to a file. Versions before 1.4.0 kept a legacy `api-key` setting for migration. Version 1.4.0 removes it.
 - If you think a key leaked, revoke it in your DeepL account. Make a new one and paste it into the preferences.

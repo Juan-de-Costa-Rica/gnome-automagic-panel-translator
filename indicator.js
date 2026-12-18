@@ -33,8 +33,8 @@ import {lookupApiKey} from './lib/keyring.js';
 import {getLanguageName, isSameLanguage, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator} from './lib/translator.js';
 
-// Keybinding names are global in the shell; a name of its own lets Plus run next to the EGO edition.
-const SHORTCUT_KEY = 'plus-translate-shortcut';
+// Keybinding names are global in the shell; the CTT Edition binds a name of its own, so both can run together.
+const SHORTCUT_KEY = 'translate-shortcut';
 const PREVIEW_LENGTH = 300;
 const PANEL_ICON = 'automagic-translate-symbolic';
 // Secondary text fades by opacity, not a fixed color, so it suits light and dark popups alike.

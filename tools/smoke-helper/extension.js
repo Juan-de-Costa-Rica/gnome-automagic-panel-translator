@@ -24,11 +24,12 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator@juan-de-costa-rica';
-// The two 400 bodies below are DeepL's real wording, seen 2026-12-18 (dev/FACTS.md).
+const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator-ctt@juan-de-costa-rica';
+// The two 400 bodies below are DeepL's real wording, seen from the real API 2026-12-18.
 const NOTE_TOO_LONG = 'Each custom_instruction can only be 300 characters long.';
 const BAD_TARGET = 'Bad request. Reason: Value for \'target_lang\' not supported.';
 const WEBSITE = 'https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/';
+const ISSUES = 'https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/issues';
 // The language whose style-note row is last on the Style notes page in this run.
 const LAST_NOTE = 'DE';
 // Preferences window width for the test.
@@ -120,8 +121,8 @@ export default class SmokeHelper extends Extension {
         this._checkPanelIcon(indicator);
         const ext = Main.extensionManager.lookup(UUID);
         const settings = ext.stateObj.getSettings();
-        this._check('shortcut empty by default', settings.get_strv('translate-shortcut').length === 0,
-            JSON.stringify(settings.get_strv('translate-shortcut')));
+        this._check('shortcut empty by default', settings.get_strv('ctt-translate-shortcut').length === 0,
+            JSON.stringify(settings.get_strv('ctt-translate-shortcut')));
 
         const clipboard = St.Clipboard.get_default();
         const reads = [];
@@ -162,6 +163,8 @@ export default class SmokeHelper extends Extension {
         indicator.menu.open();
         await wait(800);
         this._check('menu open and on screen', indicator.menu.isOpen && box.mapped);
+        this._check('popup header says Automagic Panel Translator',
+            text('automagic-header-title') === 'Automagic Panel Translator', text('automagic-header-title'));
         this._check('opening the menu reads nothing', reads.length === 0, `reads=${reads.length}`);
         this._check('opening the menu writes nothing', writes.length === 0, `writes=${writes.length}`);
         this._check('translate button labelled', button('Translate selected text'));
@@ -370,7 +373,7 @@ export default class SmokeHelper extends Extension {
         Main.extensionManager.disableExtension(UUID);
         await wait(800);
         this._check('disable removes the indicator', !Main.panel.statusArea[UUID]);
-        settings.set_strv('translate-shortcut', ['<Super>y']);
+        settings.set_strv('ctt-translate-shortcut', ['<Super>y']);
         Main.extensionManager.enableExtension(UUID);
         const again = await this._waitFor(() => Main.panel.statusArea[UUID], 4000);
         this._check('enable again with a shortcut set', again);
@@ -395,7 +398,7 @@ export default class SmokeHelper extends Extension {
         await wait(400);
 
         // The user's real flow: change the shortcut in Preferences while the extension runs.
-        settings.set_strv('translate-shortcut', ['<Super>u']);
+        settings.set_strv('ctt-translate-shortcut', ['<Super>u']);
         await wait(500);
         select('Hola por tercera vez');
         payloads.length = 0;
@@ -413,7 +416,7 @@ export default class SmokeHelper extends Extension {
         await wait(500);
         Main.extensionManager.enableExtension(UUID);
         await wait(500);
-        settings.set_strv('translate-shortcut', []);
+        settings.set_strv('ctt-translate-shortcut', []);
 
         this._check('Free key used the Free endpoint, with header auth',
             [...endpoints].every(url => url === 'https://api-free.deepl.com/v2') &&
@@ -427,6 +430,8 @@ export default class SmokeHelper extends Extension {
             .find(w => w.get_wm_class()?.includes('Extensions') || w.get_title()?.includes('Automagic')), 20000);
         this._check('preferences window opened', prefsWindow,
             prefsWindow ? `${prefsWindow.get_wm_class()} "${prefsWindow.get_title()}"` : 'none');
+        this._check('preferences title is the edition name', prefsWindow?.get_title() === ext.metadata.name,
+            `${prefsWindow?.get_title()} vs ${ext.metadata.name}`);
         if (prefsWindow) {
             await wait(2500);
             await this._typeInPrefs(prefsWindow, settings, keyring, usageCalls);
@@ -524,14 +529,14 @@ export default class SmokeHelper extends Extension {
         const ext = Main.extensionManager.lookup(UUID);
         const opened = GLib.file_test(`${this._out}.uris`, GLib.FileTest.EXISTS)
             ? new TextDecoder().decode(GLib.file_get_contents(`${this._out}.uris`)[1]).trim().split('\n') : [];
-        const links = [`${ext.metadata.url}/issues`, ext.metadata.url, WEBSITE];
+        const links = [ISSUES, ext.metadata.url, WEBSITE];
         this._check('prefs: About links open the issues, the source and the website, once each, on Enter',
             JSON.stringify(opened) === JSON.stringify(links), JSON.stringify(opened));
         await shot('prefs-general-bottom');
 
         // Walk back to the shortcut button: Enter on it starts capture, Ctrl+Alt+Y sets
         // the shortcut. Enter on the stops before it (usage row) is harmless.
-        const shortcut = () => JSON.stringify(settings.get_strv('translate-shortcut'));
+        const shortcut = () => JSON.stringify(settings.get_strv('ctt-translate-shortcut'));
         for (let step = 0; step < 5 && shortcut() === '[]'; step++) {
             await shiftTab();
             await this._tap(keyboard, Clutter.KEY_Return);
@@ -577,7 +582,7 @@ export default class SmokeHelper extends Extension {
         this._check('prefs: typed style note lands in settings for the last language', notes()[LAST_NOTE] === note,
             JSON.stringify(notes()));
         await shot('prefs-style-notes-typed');
-        settings.set_strv('translate-shortcut', []);
+        settings.set_strv('ctt-translate-shortcut', []);
     }
 
     /* eslint-enable no-await-in-loop */

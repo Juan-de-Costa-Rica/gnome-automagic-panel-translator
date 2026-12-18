@@ -17,7 +17,7 @@
 #   if you did not have them before.
 # Set APT_SMOKE_DUMP=1 to print the shell, session and secret-service logs of a
 # failing run. Set APT_SMOKE_SAVE=DIR to copy each run's screenshots to
-# DIR/<version>/ on the host. Run it where podman is (bluefin), with this tools/ directory beside it.
+# DIR/<version>/ on the host. Run it where podman is, with this tools/ directory beside it.
 # Exit: 0 when every requested version passed, 1 otherwise.
 set -u
 
