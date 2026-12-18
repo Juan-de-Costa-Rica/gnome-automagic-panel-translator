@@ -543,6 +543,8 @@ export default class SmokeHelperPlus extends Extension {
         this._check('both editions: EGO edition enabled again', Main.panel.statusArea[EGO_UUID]);
     }
 
+    // A keyboard script is a sequence: each key must finish before the next.
+    /* eslint-disable no-await-in-loop */
     /**
      * Press and release one key on a virtual keyboard.
      *
@@ -675,6 +677,8 @@ export default class SmokeHelperPlus extends Extension {
         await shot('prefs-usage');
         settings.reset('plus-translate-shortcut');
     }
+
+    /* eslint-enable no-await-in-loop */
 
     /**
      * Serve a fake DeepL /v2/translate on 127.0.0.1. It records each JSON
