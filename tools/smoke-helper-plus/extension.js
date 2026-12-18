@@ -28,6 +28,9 @@ import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator-plus@juan-de-costa-rica';
 const EGO_UUID = 'automagic-panel-translator@juan-de-costa-rica';
 const ACTIVE = 1;
+// The two 400 bodies below are DeepL's real wording, seen 2026-12-18 (dev/FACTS.md).
+const NOTE_TOO_LONG = 'Each custom_instruction can only be 300 characters long.';
+const BAD_TARGET = 'Bad request. Reason: Value for \'target_lang\' not supported.';
 const LONG_TEXT = Array.from({length: 50}, (_, i) =>
     `Línea ${i + 1}: un texto largo para probar que el resultado se desplaza.`).join('\n');
 
@@ -189,6 +192,7 @@ export default class SmokeHelperPlus extends Extension {
         indicator.menu.open();
         await wait(1500);
         this._check('menu open and on screen', indicator.menu.isOpen && box.mapped);
+        this._checkPanelIcon(indicator);
         this._check('opening the menu reads the primary selection once',
             reads.length === 1 && reads[0] === St.ClipboardType.PRIMARY, JSON.stringify(reads));
         this._check('hint says opening reads and sends',
@@ -203,8 +207,10 @@ export default class SmokeHelperPlus extends Extension {
         this._check('keyring: stored key reads back', await keyring.lookupApiKey(null) === 'fake-key:fx');
 
         const payloads = [];
-        const server = this._startFakeDeepL(payloads);
+        const usageCalls = [];
+        const server = this._startFakeDeepL(payloads, usageCalls);
         const port = server.get_uris()[0].get_port();
+        GLib.file_set_contents(`${this._out}.port`, String(port));
         const endpoints = new Set();
         const restores = [await this._redirect(ext.path, port, endpoints)];
         if (withEgo)
@@ -255,7 +261,7 @@ export default class SmokeHelperPlus extends Extension {
             button('Secondary language: French'), JSON.stringify(payloads));
         const hint = find(box, byClass('automagic-note-hint'));
         this._check('note-not-supported hint shown', hint.visible &&
-            hint.text === 'Style note not supported for French; translated without it.', hint.text);
+            hint.text === `Style note not used for French (DeepL: ${NOTE_TOO_LONG}). Translated without it.`, hint.text);
         this._check('cycle result auto-copied', writes.length === 2 && writes[1].text === '[FR] Hello there, friend',
             JSON.stringify(writes));
 
@@ -318,6 +324,30 @@ export default class SmokeHelperPlus extends Extension {
         await this._screenshot(`${this._out}.popup.png`, indicator.menu.actor);
         indicator.menu.close();
         await wait(400);
+
+        // A 400 that does not name the custom instructions is a real error: no retry, DeepL's words shown.
+        const savedNotes = settings.get_value('style-notes');
+        const savedAvailable = settings.get_string('available-languages');
+        const savedLast = settings.get_string('last-used-language');
+        settings.set_string('available-languages', 'ES,FR,DE');
+        settings.set_string('last-used-language', 'DE');
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', {DE: 'note DE'}));
+        await wait(300);
+        select('Hello again, friend');
+        payloads.length = 0;
+        await reopen();
+        this._check('400 not about the note: not retried, the same note sent once',
+            payloads.length === 2 && payloads[1].target_lang === 'DE' && payloads[1].custom_instructions?.[0] === 'note DE',
+            JSON.stringify(payloads));
+        this._check('400 not about the note: DeepL message shown',
+            text('automagic-result-label') === `Error: DeepL says: ${BAD_TARGET}`, text('automagic-result-label'));
+        this._check('400 not about the note: no "translated without it" hint', !find(box, byClass('automagic-note-hint')).visible);
+        indicator.menu.close();
+        await wait(400);
+        settings.set_string('available-languages', savedAvailable);
+        settings.set_string('last-used-language', savedLast);
+        settings.set_value('style-notes', savedNotes);
+        await wait(300);
 
         const keyboard = global.stage.context.get_backend().get_default_seat()
             .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
@@ -384,7 +414,6 @@ export default class SmokeHelperPlus extends Extension {
             [...endpoints].every(url => url === 'https://api-free.deepl.com/v2') &&
             payloads.every(p => p.auth === 'DeepL-Auth-Key fake-key:fx'), [...endpoints].join(' '));
         restores.forEach(restore => restore());
-        server.disconnect();
         clipboard.get_text = realGet;
         clipboard.set_text = realSet;
         GLib.file_set_contents(`${this._out}.ui-done`, 'ok');
@@ -396,7 +425,9 @@ export default class SmokeHelperPlus extends Extension {
         if (prefsWindow) {
             await wait(2500);
             await this._screenshot(`${this._out}.prefs.png`, null);
+            await this._typeInPrefs(prefsWindow, settings, keyring, usageCalls);
         }
+        server.disconnect();
     }
 
     /**
@@ -464,22 +495,152 @@ export default class SmokeHelperPlus extends Extension {
     }
 
     /**
+     * Press and release one key on a virtual keyboard.
+     *
+     * @param {Clutter.VirtualInputDevice} keyboard - the device
+     * @param {number} keyval - a Clutter key symbol
+     * @param {Array<number>} [modifiers] - key symbols held during the press
+     */
+    async _tap(keyboard, keyval, modifiers = []) {
+        const send = (key, state) => keyboard.notify_keyval(GLib.get_monotonic_time(), key, state);
+        modifiers.forEach(m => send(m, Clutter.KeyState.PRESSED));
+        send(keyval, Clutter.KeyState.PRESSED);
+        await wait(40);
+        send(keyval, Clutter.KeyState.RELEASED);
+        modifiers.slice().reverse().forEach(m => send(m, Clutter.KeyState.RELEASED));
+        await wait(120);
+    }
+
+    /**
+     * Type printable ASCII, one tap per character.
+     *
+     * @param {Clutter.VirtualInputDevice} keyboard - the device
+     * @param {string} str - the text
+     */
+    async _type(keyboard, str) {
+        for (const ch of str)
+            await this._tap(keyboard, ch.codePointAt(0));
+    }
+
+    /**
+     * Drive the open Preferences window with a virtual keyboard, as a user
+     * would, and check the effect of each step on the real stores: the
+     * private keyring, the settings, and the requests the fake DeepL saw.
+     *
+     * The window opens with the key row focused. Shift+Tab walks back from
+     * the end of the page, so the targets are found by walking and checking
+     * their effect, not by a hard-coded count: the number of focus stops
+     * between two widgets differs between libadwaita versions. The four
+     * Plus switches sit between Check usage and the shortcut buttons; the
+     * walk passes them without pressing Enter, which would flip them.
+     *
+     * @param {Meta.Window} prefsWindow - the preferences window
+     * @param {Gio.Settings} settings - the extension settings
+     * @param {object} keyring - the extension's lib/keyring.js
+     * @param {object[]} usageCalls - receives each /v2/usage Authorization header the fake saw
+     */
+    async _typeInPrefs(prefsWindow, settings, keyring, usageCalls) {
+        Main.activateWindow(prefsWindow);
+        await wait(800);
+        const keyboard = global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        const shiftTab = () => this._tap(keyboard, Clutter.KEY_Tab, [Clutter.KEY_Shift_L]);
+        const shot = name => this._screenshot(`${this._out}.${name}.png`, null);
+        this._check('preferences window has keyboard focus', global.display.focus_window === prefsWindow,
+            String(global.display.focus_window?.get_title()));
+
+        // Paste a key over the one the window loaded, then press Enter.
+        const typedKey = 'fake-typed-key:fx';
+        St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, typedKey);
+        await this._tap(keyboard, Clutter.KEY_a, [Clutter.KEY_Control_L]);
+        await this._tap(keyboard, Clutter.KEY_BackSpace);
+        await this._tap(keyboard, Clutter.KEY_v, [Clutter.KEY_Control_L]);
+        await wait(300);
+        await this._tap(keyboard, Clutter.KEY_Return);
+        await wait(1500);
+        await shot('prefs-key-saved');
+        const stored = await keyring.lookupApiKey(null);
+        this._check('prefs: pasted key and Enter land in the keyring', stored === typedKey, stored);
+        // Let the "API key saved" toast go; its close button sits in the focus order.
+        await wait(6000);
+
+        // The first Shift+Tab from the key row wraps to the last stop of the page,
+        // the Check usage button. Do not press Enter there yet: a press disables the
+        // button, and GTK drops the focus when a focused button is disabled.
+        await shiftTab();
+
+        // Walk back to the shortcut button: Enter on it starts capture, Ctrl+Alt+Y sets
+        // the shortcut. Enter on Clear before it is harmless.
+        const shortcut = () => JSON.stringify(settings.get_strv('plus-translate-shortcut'));
+        for (let step = 0; step < 5; step++)
+            await shiftTab();
+        for (let step = 0; step < 5 && shortcut() !== '["<Control><Alt>y"]'; step++) {
+            await shiftTab();
+            await this._tap(keyboard, Clutter.KEY_Return);
+            await wait(200);
+            await this._tap(keyboard, Clutter.KEY_y, [Clutter.KEY_Control_L, Clutter.KEY_Alt_L]);
+            await wait(300);
+        }
+        this._check('prefs: captured shortcut lands in settings', shortcut() === '["<Control><Alt>y"]', shortcut());
+        await shot('prefs-shortcut');
+
+        // Walk back into the last style note entry (French here). Focus there selects its text, so a
+        // typed letter replaces it. A letter is a safe probe on any other stop; a space
+        // would press a button.
+        const notes = () => settings.get_value('style-notes').deepUnpack();
+        const note = 'Style note typed by the smoke test';
+        for (let step = 0; step < 4 && notes().FR === 'note FR'; step++) {
+            await shiftTab();
+            await this._tap(keyboard, Clutter.KEY_S);
+            await wait(200);
+        }
+        await this._type(keyboard, note.slice(1));
+        await wait(500);
+        this._check('prefs: typed style note lands in settings for the last language', notes().FR === note,
+            JSON.stringify(notes()));
+        await shot('prefs-note');
+
+        // Walk forward to Check usage. Enter on the stops before it may flip a Plus
+        // switch; nothing runs after this, so that is harmless here.
+        for (let step = 0; step < 12 && usageCalls.length === 0; step++) {
+            await this._tap(keyboard, Clutter.KEY_Tab);
+            await this._tap(keyboard, Clutter.KEY_Return);
+            await wait(800);
+        }
+        this._check('prefs: Check usage asks DeepL with the key just saved',
+            usageCalls.length === 1 && usageCalls[0] === `DeepL-Auth-Key ${typedKey}`, JSON.stringify(usageCalls));
+        await shot('prefs-usage');
+        settings.reset('plus-translate-shortcut');
+    }
+
+    /**
      * Serve a fake DeepL /v2/translate on 127.0.0.1. It records each JSON
      * body with its Authorization header, answers 400 to a French request
-     * with a style note, and echoes long text unchanged.
+     * with a style note (the note-too-long message) and 400 to a German one
+     * (the bad-target message), and echoes long text unchanged. The bodies
+     * are DeepL's `{"message": ...}` shape and wording.
      *
      * @param {object[]} payloads - receives each request body
+     * @param {object[]} usageCalls - receives the Authorization header of each /v2/usage request
      * @returns {Soup.Server}
      */
-    _startFakeDeepL(payloads) {
+    _startFakeDeepL(payloads, usageCalls) {
         const server = new Soup.Server();
         const encoder = new TextEncoder();
         server.add_handler('/v2/translate', (_server, msg) => {
             const payload = JSON.parse(new TextDecoder().decode(msg.get_request_body().flatten().get_data()));
             payload.auth = msg.get_request_headers().get_one('Authorization');
             payloads.push(payload);
-            if (payload.custom_instructions && payload.target_lang === 'FR') {
+            const refuse = message => {
                 msg.set_status(400, null);
+                msg.set_response('application/json', Soup.MemoryUse.COPY, encoder.encode(JSON.stringify({message})));
+            };
+            if (payload.custom_instructions && payload.target_lang === 'FR') {
+                refuse(NOTE_TOO_LONG);
+                return;
+            }
+            if (payload.custom_instructions && payload.target_lang === 'DE') {
+                refuse(BAD_TARGET);
                 return;
             }
             const source = payload.text[0];
@@ -488,8 +649,29 @@ export default class SmokeHelperPlus extends Extension {
             msg.set_status(200, null);
             msg.set_response('application/json', Soup.MemoryUse.COPY, encoder.encode(JSON.stringify(body)));
         });
+        server.add_handler('/v2/usage', (_server, msg) => {
+            usageCalls.push(msg.get_request_headers().get_one('Authorization'));
+            msg.set_status(200, null);
+            msg.set_response('application/json', Soup.MemoryUse.COPY,
+                encoder.encode(JSON.stringify({character_count: 7365, character_limit: 500000})));
+        });
         server.listen_local(0, Soup.ServerListenOptions.IPV4_ONLY);
         return server;
+    }
+
+    /**
+     * Check the panel icon is the extension's own file and that it drew.
+     *
+     * @param {Clutter.Actor} indicator - the panel button
+     */
+    _checkPanelIcon(indicator) {
+        const icon = find(indicator, a => a instanceof St.Icon);
+        const file = icon?.gicon instanceof Gio.FileIcon ? icon.gicon.get_file() : null;
+        this._check('panel icon is a file in the extension folder',
+            file?.query_exists(null) && file.get_path().endsWith('/icons/automagic-translate-symbolic.svg'),
+            file ? file.get_path() : String(icon?.gicon));
+        this._check('panel icon has a size', icon && icon.width > 0 && icon.height > 0,
+            `${icon?.width}x${icon?.height}`);
     }
 
     async _screenshot(path, actor) {

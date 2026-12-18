@@ -5,6 +5,18 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.1] - 2026-12-18
+
+Plus 1.4.1, merged from the extensions.gnome.org edition 1.4.1. What Plus reads and sends has not changed.
+
+### Changed
+- **Panel icon:** the panel button now uses an icon shipped in the zip (`icons/automagic-translate-symbolic.svg`, two speech bubbles with an A and a character, and a small plus sign so you can tell Plus from the other edition at a glance). The old icon came from the system theme, and on GNOME 51 it exists only in a legacy folder that may go away. The new one recolors like any symbolic icon.
+- **Style notes:** when DeepL answers HTTP 400, the text is translated again without the note only if DeepL's message names the custom instructions. The popup then says what DeepL answered. Any other 400 shows DeepL's own message, for example "DeepL says: Bad request. Reason: Value for 'target_lang' not supported.", and is not retried.
+
+### Added
+- The smoke test checks the panel icon and both 400 cases against the fake DeepL. It also types into Preferences with a virtual keyboard: it pastes a key and presses Enter, captures a shortcut, types a style note and presses Check usage, and checks the keyring, the settings and the fake DeepL.
+- `tools/screenshot.sh` takes `APT_SHOT_SCHEME` to try the light and dark color schemes.
+
 ## [1.4.0] - 2026-12-18
 
 The extensions.gnome.org edition. Nothing is read or sent until you ask.

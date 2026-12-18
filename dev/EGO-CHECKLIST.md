@@ -64,7 +64,7 @@ From the gjs-guide git history (`World/javascript/gjs-guide`):
 | No sharing clipboard data without explicit interaction | `indicator.js:138` (click) and `indicator.js:84` (shortcut the user sets) |
 | No default shortcut for clipboard data | `translate-shortcut` defaults to `[]` (schema line 41); smoke check "shortcut empty by default" |
 | Privileged subprocess | none |
-| Functional | smoke test 40/40 on GNOME 51.1 |
+| Functional | smoke test 54/54 on GNOME 51.1 (1.4.1; 40/40 for 1.4.0), including the panel icon, both 400 cases and typing into Preferences |
 | Not AI-generated in style | no prompt-like comments, no AI notice, no unused code; reviewers judge this by reading |
 | metadata.json well-formed | uuid, name, description, version-name, shell-version 48-51 (stable only), url, gettext-domain, settings-schema, donations.custom; no `version`, no `session-modes` |
 | Session modes | user mode only |
@@ -72,7 +72,7 @@ From the gjs-guide git history (`World/javascript/gjs-guide`):
 | No telemetry | none; DeepL is called only for the user's translation or usage check |
 | Licensing | GPL-2.0-or-later; `LICENSE` ships in the zip; SPDX line in every JS file |
 | Copyrights and trademarks | "DeepL" names the service the extension calls, in the description and labels. No DeepL logo. Risk: a reviewer may ask to reword; the name stays out of the extension name |
-| Unnecessary files | zip holds only runtime files and `LICENSE` (`tools/package.sh`) |
+| Unnecessary files | zip holds only runtime files, `icons/*.svg` and `LICENSE` (`tools/package.sh`) |
 | Linter | `eslint.config.mjs` uses GNOME's extension rules (eslint 9.39.5, `@eslint/config-helpers` 0.7.0, eslint-config-gnome from GitLab at `c479d059`; install command in the config header). The site peer ran it on `e439edd`: shipped files clean; its one error, `no-await-in-loop` in the test helper, is fixed with a reasoned disable |
 
 ## Best practices (2026-07)
@@ -82,7 +82,7 @@ From the gjs-guide git history (`World/javascript/gjs-guide`):
 | No needless try/catch | only around `*_finish()` calls and the DeepL and keyring promises, where errors are real |
 | No needless checks | `?.` only where the value can be null: `extension.js:32` (guideline example), `indicator.js:97` (no request yet), DeepL JSON |
 | No destroyed flags | stale async work is dropped by `Gio.Cancellable` (`indicator.js:226`, `indicator.js:278`, `indicator.js:310`) |
-| Icons, not emojis | `St.Icon` for the panel and gear; no emoji; the "→" in the direction label is text |
+| Icons, not emojis | `St.Icon` for the panel and gear; no emoji; the "→" in the direction label is text. The panel icon is our own symbolic SVG, `icons/automagic-translate-symbolic.svg` (original art, filled paths only so the shell recolors it), loaded with `Gio.icon_new_for_string` from the extension folder (`indicator.js`, `PANEL_ICON`). EGO allows bundled icons. The gear is the theme's `preferences-system-symbolic`, which every GNOME theme ships |
 | Lines under 200 characters | longest shipped line is 140 |
 | No trivial comments | comments only state a why |
 | Process isolation | `lib/` is shared and imports neither toolkit; `indicator.js` is shell only; `prefs.js` is prefs only |

@@ -17,7 +17,7 @@ The extension picks the direction for you. Text in another language goes to your
 
 | | Plus (branch `plus`) | Standard (branch `main`) |
 |---|---|---|
-| Status | **Available now**, GitHub zip | Coming to [extensions.gnome.org](https://extensions.gnome.org/extension/8709/automagic-panel-translator/) (not approved yet). GitHub zip meanwhile |
+| Status | **Available now**, GitHub zip | Coming to extensions.gnome.org (not approved yet). GitHub zip meanwhile |
 | ID | `automagic-panel-translator-plus@juan-de-costa-rica` | `automagic-panel-translator@juan-de-costa-rica` |
 | Release tags | `plus-v1.4.0` | `v1.4.0` |
 | Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
@@ -40,14 +40,37 @@ You need GNOME Shell 48, 49, 50 or 51, and a DeepL API key (see below).
 
 **From GNOME Extensions:** the standard edition is coming; no version is approved yet. Use a release zip until it is.
 
-**From a release zip (Plus is available now):** download the zip for your edition from the [releases page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases), then:
+**From a release zip (both editions are available now):** copy the block for your edition. Step 1 downloads and installs the zip. Log out and back in (Wayland) so GNOME Shell finds the new extension. Step 2 enables it and opens Preferences. Then paste your DeepL key in Preferences.
+
+Plus ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.0)):
 
 ```bash
+curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
 gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
 ```
 
-For the standard edition, use `automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip` and the ID without `-plus`. On Wayland, log out and back in before you enable it, so GNOME Shell finds the new extension.
+Log out and back in (Wayland). Then copy this:
+
+```bash
+gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
+gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
+# paste your DeepL key in the window that opens
+```
+
+Standard ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.0)):
+
+```bash
+curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+```
+
+Log out and back in (Wayland). Then copy this:
+
+```bash
+gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
+gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
+# paste your DeepL key in the window that opens
+```
 
 ## DeepL key
 
