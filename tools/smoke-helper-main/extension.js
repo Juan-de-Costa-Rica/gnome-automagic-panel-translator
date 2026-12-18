@@ -37,6 +37,8 @@ const ISSUES = 'https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-tran
 const LAST_NOTE = 'FR';
 // Preferences window width for the test.
 const PREFS_WIDTH = 720;
+// How long the fake holds a "Hello slow" answer into a secondary language.
+const SLOW_MS = 1500;
 const LONG_TEXT = Array.from({length: 50}, (_, i) =>
     `Línea ${i + 1}: un texto largo para probar que el resultado se desplaza.`).join('\n');
 
@@ -303,6 +305,21 @@ export default class SmokeHelperMain extends Extension {
             writes.length === 3 && writes[2].type === St.ClipboardType.CLIPBOARD &&
             writes[2].text === '[FR] Hello there, friend', JSON.stringify(writes));
 
+        // The fake holds a "Hello slow" answer into a secondary language for SLOW_MS,
+        // so the pill is clicked while the request into French still runs.
+        select('Hello slow pill');
+        payloads.length = 0;
+        await reopen(700);
+        const pillDuringRequest = pill.visible;
+        await clickPill(SLOW_MS * 3);
+        this._check('pill during a request: cancels and resends to the new language',
+            pillDuringRequest && payloads.at(-1)?.target_lang === 'ES' && payloads.at(-1)?.text[0] === 'Hello slow pill' &&
+            text('automagic-result-label') === '[ES] Hello slow pill' && pillShows('Spanish') &&
+            text('automagic-direction-label') === 'English → Spanish',
+            `pill=${pillDuringRequest} ${JSON.stringify(payloads.map(p => p.target_lang))} ${text('automagic-result-label')} ${pill.accessible_name}`);
+        settings.set_string('last-used-language', 'FR');
+        await wait(300);
+
         select('Hola mundo, ¿cómo estás?');
         await reopen();
         payloads.length = 0;
@@ -324,12 +341,24 @@ export default class SmokeHelperMain extends Extension {
         this._check('empty selection, fallback on: clipboard text sent',
             reads.includes(St.ClipboardType.CLIPBOARD) && payloads.some(p => p.text[0] === 'Bonjour tout le monde'),
             `reads=${JSON.stringify(reads)} ${JSON.stringify(payloads)}`);
-        realSet(St.ClipboardType.CLIPBOARD, text('automagic-result-label'));
+        await click('Copy to clipboard', 500);
         payloads.length = 0;
         await reopen();
-        this._check('fallback skips the result shown in the popup',
+        this._check('fallback skips the result copied with the Copy button',
             payloads.length === 0 && text('automagic-result-label') === 'Select some text, then open this menu or press Super+T.',
             `${JSON.stringify(payloads)} ${text('automagic-result-label')}`);
+        // A result of several paragraphs, auto-copied, must not go back to DeepL on later opens.
+        select('Hello first paragraph.\n\nHello second paragraph.');
+        await reopen();
+        const written = writes.at(-1)?.text ?? '';
+        select('');
+        payloads.length = 0;
+        reads.length = 0;
+        await reopen();
+        await reopen();
+        this._check('fallback skips a copied multi-paragraph result on two later opens',
+            written.includes('\n\n') && reads.filter(r => r === St.ClipboardType.CLIPBOARD).length === 2 && payloads.length === 0,
+            `written=${JSON.stringify(written)} reads=${JSON.stringify(reads)} ${JSON.stringify(payloads)}`);
         settings.set_boolean('clipboard-fallback', false);
         this._check('nothing selected: only the result box speaks, no source, direction or copy',
             !find(box, byClass('automagic-source-text')).visible && !find(box, byClass('automagic-direction-label')).visible &&
@@ -371,6 +400,7 @@ export default class SmokeHelperMain extends Extension {
         select('Hello there, friend');
         await reopen();
         await this._screenshot(`${this._out}.popup.png`, indicator.menu.actor);
+        await this._checkTextScaling(indicator, settings, select, reopen, translatorBox, shortWidth);
         indicator.menu.close();
         await wait(400);
 
@@ -777,10 +807,20 @@ export default class SmokeHelperMain extends Extension {
                 return;
             }
             const source = payload.text[0];
-            const out = source === LONG_TEXT ? LONG_TEXT : `[${payload.target_lang}] ${source}`;
+            let out = source === LONG_TEXT ? LONG_TEXT : `[${payload.target_lang}] ${source}`;
+            // The selection reaches DeepL without blank lines; a real answer may still hold some.
+            if (source.startsWith('Hello first paragraph'))
+                out = out.replace(/\n/g, '\n\n');
             const body = {translations: [{text: out, detected_source_language: source.startsWith('Hello') ? 'EN' : 'ES'}]};
             msg.set_status(200, null);
             msg.set_response('application/json', Soup.MemoryUse.COPY, encoder.encode(JSON.stringify(body)));
+            if (source.startsWith('Hello slow') && payload.target_lang !== 'EN') {
+                msg.pause();
+                GLib.timeout_add(GLib.PRIORITY_DEFAULT, SLOW_MS, () => {
+                    msg.unpause();
+                    return GLib.SOURCE_REMOVE;
+                });
+            }
         });
         server.add_handler('/v2/usage', (_server, msg) => {
             usageCalls.push(msg.get_request_headers().get_one('Authorization'));
@@ -814,6 +854,73 @@ export default class SmokeHelperMain extends Extension {
             file ? file.get_path() : String(icon?.gicon));
         this._check('panel icon has a size', icon && icon.width > 0 && icon.height > 0,
             `${icon?.width}x${icon?.height}`);
+    }
+
+    /**
+     * Check the popup at GNOME text scaling 1.25 and 1.5: no label is cut
+     * off, the preview keeps at most two lines, the pill and the copy button
+     * fit inside the popup, its width is the same for short and long text,
+     * and it fits on the screen. Saves a screenshot at 1.5, then restores
+     * the scaling and the language list.
+     *
+     * @param {PanelMenu.Button} indicator - the main indicator
+     * @param {Gio.Settings} settings - the extension settings
+     * @param {Function} select - puts text in the primary selection
+     * @param {Function} reopen - closes and opens the popup
+     * @param {St.BoxLayout} translatorBox - the popup's content box
+     * @param {number} shortWidth - the content width for a short result at scale 1
+     */
+    async _checkTextScaling(indicator, settings, select, reopen, translatorBox, shortWidth) {
+        const iface = new Gio.Settings({schema_id: 'org.gnome.desktop.interface'});
+        const box = indicator.menu.box;
+        const byCls = cls => find(box, byClass(cls));
+        const savedLanguages = settings.get_string('available-languages');
+        settings.set_string('available-languages', 'ES,FR,DE');
+        settings.set_string('last-used-language', 'ES');
+        // Content inside the popup's box, with a pixel of rounding.
+        const inside = actor => {
+            const [x] = actor.get_transformed_position();
+            const [w] = actor.get_transformed_size();
+            const [bx] = translatorBox.get_transformed_position();
+            const [bw] = translatorBox.get_transformed_size();
+            return actor.mapped && w > 0 && x >= bx - 1 && x + w <= bx + bw + 1;
+        };
+        const fullLabel = label => label && !label.clutter_text.get_layout().is_ellipsized();
+        for (const factor of [1.25, 1.5]) {
+            iface.set_double('text-scaling-factor', factor);
+            select('Hello there, friend');
+            // Let the shell apply the new font size before the popup opens.
+            await wait(800);
+            await reopen(2000);
+            const pillButton = byCls('automagic-lang-button');
+            const copyButton = byCls('automagic-copy-button');
+            const source = byCls('automagic-source-text');
+            const labels = ['automagic-header-title', 'automagic-direction-label']
+                .map(byCls).concat([find(pillButton, a => a instanceof St.Label), find(copyButton, a => a instanceof St.Label)]);
+            const sourceLines = source.clutter_text.get_layout().get_line_count();
+            this._check(`text scaling ${factor}: header, direction, pill and copy labels not cut off`,
+                labels.every(fullLabel), labels.map(l => `${l?.text}:${fullLabel(l)}`).join(' | '));
+            this._check(`text scaling ${factor}: pill and copy button inside the popup`,
+                inside(pillButton) && inside(copyButton), `pill=${inside(pillButton)} copy=${inside(copyButton)} box=${translatorBox.width}`);
+            const shortScaled = translatorBox.width;
+            select(LONG_TEXT);
+            await reopen(2500);
+            const longLines = source.clutter_text.get_layout().get_line_count();
+            const [, menuY] = indicator.menu.actor.get_transformed_position();
+            const [, menuH] = indicator.menu.actor.get_transformed_size();
+            this._check(`text scaling ${factor}: preview at most 2 lines, same width for long text, fits on screen`,
+                sourceLines <= 2 && longLines <= 2 && Math.abs(translatorBox.width - shortScaled) < 1 &&
+                menuY + menuH <= global.stage.height,
+                `lines=${sourceLines}/${longLines} width=${shortScaled}/${translatorBox.width} base=${shortWidth} bottom=${menuY + menuH}`);
+            if (factor === 1.5) {
+                select('Hello there, friend');
+                await reopen(2000);
+                await this._screenshot(`${this._out}.popup-text-1.5.png`, indicator.menu.actor);
+            }
+        }
+        iface.reset('text-scaling-factor');
+        settings.set_string('available-languages', savedLanguages);
+        await wait(800);
     }
 
     async _screenshot(path, actor) {

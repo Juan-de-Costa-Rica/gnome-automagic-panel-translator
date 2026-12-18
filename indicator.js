@@ -8,10 +8,12 @@
  * since while it is open the selection cannot change. Reopening it on the same selection, with the same settings, shows
  * the result again without a new request. With auto-copy on for the
  * direction, a fresh result goes to the clipboard at once. With the
- * clipboard fallback on, an empty selection makes it read the clipboard.
+ * clipboard fallback on, an empty selection makes it read the clipboard,
+ * unless the clipboard still holds the last result this indicator wrote.
  * With close-after-shortcut-copy on, a shortcut whose result was copied
  * closes the popup, so the user can paste at once. Changing the secondary
- * language sends the shown main-language text again, to the new language.
+ * language sends the shown main-language text again, to the new language;
+ * during a request into a secondary language it cancels and sends again.
  * The indicator owns its keybinding, its DeepL client and its cancellable,
  * and destroy() releases all three.
  */
@@ -77,6 +79,18 @@ function shortcutLabel(accel) {
 }
 
 /**
+ * Normalize text for comparing a clipboard with a result we wrote: the
+ * clipboard text goes through cleanSelection(), which drops blank lines, so
+ * both sides are cleaned and every run of whitespace becomes one space.
+ *
+ * @param {string|null} text - any text
+ * @returns {string} the comparable form, '' for none
+ */
+function comparable(text) {
+    return cleanSelection(text).replace(/\s+/g, ' ');
+}
+
+/**
  * Fade an actor to mark it as secondary text.
  *
  * @param {Clutter.Actor} actor - the actor to fade
@@ -107,6 +121,8 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._shownRequest = null;
         this._openingByShortcut = false;
         this._shownMainText = null;
+        this._lastWritten = null;
+        this._pending = null;
 
         // Our own file: themed icon names come and go between GNOME versions.
         this.add_child(new St.Icon({
@@ -115,6 +131,9 @@ class TranslatorIndicator extends PanelMenu.Button {
         }));
         this._buildPopup();
         this._updateLanguageButton();
+        this._copyButton.connect('clicked', () => {
+            this._lastWritten = comparable(this._resultLabel.text);
+        });
 
         this.menu.connect('open-state-changed', (_menu, open) => {
             if (open && !this._openingByShortcut)
@@ -354,8 +373,9 @@ class TranslatorIndicator extends PanelMenu.Button {
             if (cancellable.is_cancelled())
                 return;
             let selection = cleanSelection(text);
-            // A copied result read back would be translated back; treat it as nothing.
-            if (type === St.ClipboardType.CLIPBOARD && selection === this._resultLabel.text)
+            // A result we wrote, read back, would be translated back; treat it as nothing
+            // for as long as the clipboard still holds it, across opens.
+            if (type === St.ClipboardType.CLIPBOARD && this._lastWritten !== null && comparable(selection) === this._lastWritten)
                 selection = '';
             if (selection) {
                 this._translate(selection, cancellable, options);
@@ -394,10 +414,15 @@ class TranslatorIndicator extends PanelMenu.Button {
         const formality = this._settings.get_string('formality');
         const styleNotes = this._settings.get_value('style-notes').deepUnpack();
         const allNote = this._settings.get_string('style-note-all').trim();
-        const request = JSON.stringify([text, this._mainLanguage(), this._secondaryLanguage(), formality, allNote, styleNotes]);
-        if (options.reuse && request === this._shownRequest)
+        const mainLanguage = this._mainLanguage();
+        const secondaryAtStart = this._secondaryLanguage();
+        const requestKey = secondary => JSON.stringify([text, mainLanguage, secondary, formality, allNote, styleNotes]);
+        if (options.reuse && requestKey(secondaryAtStart) === this._shownRequest)
             return;
         this._shownRequest = null;
+        // A pill click while this runs resends to the new language once the text is known to be in the main one.
+        const pending = {text, sourceIsMain: Boolean(options.sourceIsMain), cancellable};
+        this._pending = pending;
 
         // Pango drops whole paragraphs past the height limit without an ellipsis, so the preview is one paragraph.
         const preview = text.replace(/\s*\n\s*/g, ' ');
@@ -414,10 +439,10 @@ class TranslatorIndicator extends PanelMenu.Button {
 
             const requestOptions = target => ({formality, allNote, styleNote: styleNotes[target] ?? '', cancellable});
 
-            const mainLanguage = this._mainLanguage();
             let target = options.sourceIsMain ? this._secondaryLanguage() : mainLanguage;
             let result = await translator.translate(text, null, target, requestOptions(target));
             if (!options.sourceIsMain && isSameLanguage(result.detectedSourceLang, mainLanguage)) {
+                pending.sourceIsMain = true;
                 target = this._secondaryLanguage();
                 result = await translator.translate(text, null, target, requestOptions(target));
             }
@@ -431,12 +456,13 @@ class TranslatorIndicator extends PanelMenu.Button {
             this._setCopied(false);
             this._copyButton.visible = true;
             this._showOutput();
-            this._shownRequest = request;
+            this._shownRequest = requestKey(target === mainLanguage ? secondaryAtStart : target);
             this._shownMainText = target === mainLanguage ? null : text;
 
             const autoCopyKey = target === mainLanguage ? 'auto-copy-to-main' : 'auto-copy-to-secondary';
             if (this._settings.get_boolean(autoCopyKey)) {
                 St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, result.text);
+                this._lastWritten = comparable(result.text);
                 this._setCopied(true);
                 if (options.fromShortcut && this._settings.get_boolean('close-after-shortcut-copy'))
                     this.menu.close();
@@ -446,6 +472,9 @@ class TranslatorIndicator extends PanelMenu.Button {
             if (cancellable.is_cancelled())
                 return;
             this._showStatus(_('Error: %s').format(error.message));
+        } finally {
+            if (this._pending === pending)
+                this._pending = null;
         }
     }
 
@@ -540,9 +569,11 @@ class TranslatorIndicator extends PanelMenu.Button {
 
     /**
      * Move to the next secondary language. When the popup shows main-language
-     * text translated to a secondary language, send that text again to the
-     * new one, in a single request; a result in the main language does not
-     * depend on the secondary language, so nothing is sent then.
+     * text translated to a secondary language, or a request for such text
+     * runs, cancel it and send that text again to the new one, in a single
+     * request; a result in the main language does not depend on the
+     * secondary language, so nothing is sent then. A request still detecting
+     * the language reads the new choice when it needs it.
      */
     _cycleSecondaryLanguage() {
         const codes = this._secondaryLanguages();
@@ -550,7 +581,8 @@ class TranslatorIndicator extends PanelMenu.Button {
             return;
         const next = codes[(codes.indexOf(this._secondaryLanguage()) + 1) % codes.length];
         this._settings.set_string('last-used-language', next);
-        if (this._shownMainText)
-            this._translate(this._shownMainText, this._renewCancellable(), {sourceIsMain: true});
+        const text = this._pending ? this._pending.sourceIsMain && this._pending.text : this._shownMainText;
+        if (text)
+            this._translate(text, this._renewCancellable(), {sourceIsMain: true});
     }
 });
