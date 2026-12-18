@@ -9,6 +9,8 @@
  * the result again without a new request. With auto-copy on for the
  * direction, a fresh result goes to the clipboard at once. With the
  * clipboard fallback on, an empty selection makes it read the clipboard.
+ * With close-after-shortcut-copy on, a shortcut whose result was copied
+ * closes the popup, so the user can paste at once.
  * The indicator owns its keybinding, its DeepL client and its cancellable,
  * and destroy() releases all three.
  */
@@ -265,7 +267,7 @@ class TranslatorIndicator extends PanelMenu.Button {
      * @param {string} text - text the user chose to send
      * @param {Gio.Cancellable} cancellable - from _renewCancellable()
      * @param {object} [options] - reuse: keep the shown result when the
-     *   same text and settings produced it
+     *   same text and settings produced it; fromShortcut: the shortcut asked
      */
     async _translate(text, cancellable, options = {}) {
         const formality = this._settings.get_string('formality');
@@ -308,6 +310,8 @@ class TranslatorIndicator extends PanelMenu.Button {
             if (this._settings.get_boolean(autoCopyKey)) {
                 St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, result.text);
                 this._copyButton.label = _('Copied');
+                if (options.fromShortcut && this._settings.get_boolean('close-after-shortcut-copy'))
+                    this.menu.close();
             }
         } catch (error) {
             // A cancelled request may fail in other ways too, such as a client replaced after a key change.

@@ -61,5 +61,11 @@
       <description>When the text selection is empty, read the clipboard and send it to DeepL instead. Skipped when the clipboard holds the result shown in the popup.</description>
     </key>
 
+    <key name="close-after-shortcut-copy" type="b">
+      <default>false</default>
+      <summary>Close the popup after the shortcut copies a result</summary>
+      <description>When the shortcut started the translation and auto-copy copied the result, close the popup at once.</description>
+    </key>
+
   </schema>
 </schemalist>
