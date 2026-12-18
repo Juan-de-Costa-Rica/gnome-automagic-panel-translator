@@ -62,7 +62,7 @@ if found:
 ' "$SCHEMA")
 
 if [ -z "$PLAN" ]; then
-  echo "No Plus settings found in $OLD_PATH. Nothing changed."
+  echo "No setting this edition knows was found in $OLD_PATH. Nothing changed."
   exit 0
 fi
 LOAD=$(printf '%s\n' "$PLAN" | sed -n 's/^load //p')
@@ -82,8 +82,10 @@ BACKUP_DIR=${XDG_STATE_HOME:-$HOME/.local/state}/automagic-panel-translator
 mkdir -p "$BACKUP_DIR"
 BACKUP=$BACKUP_DIR/dconf-before-migrate-$(date +%Y%m%d-%H%M%S).ini
 dconf dump "$NEW_PATH" >"$BACKUP"
+# Say how to undo before changing anything, so a failure halfway still shows it.
+echo "== backup of the previous values: $BACKUP"
+echo "To undo: dconf reset -f $NEW_PATH && dconf load $NEW_PATH < $(printf '%q' "$BACKUP")"
 { echo "[/]"; printf '%s\n' "$LOAD"; } | dconf load "$NEW_PATH"
 for KEY in $RESET; do dconf reset "$NEW_PATH$KEY"; done
-echo "== done. Backup of the previous values: $BACKUP"
-echo "To undo: dconf reset -f $NEW_PATH && dconf load $NEW_PATH < $BACKUP"
+echo "== done."
 echo "The Plus settings in $OLD_PATH are untouched."

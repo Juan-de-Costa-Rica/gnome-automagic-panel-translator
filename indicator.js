@@ -367,6 +367,8 @@ class TranslatorIndicator extends PanelMenu.Button {
      */
     _translateSelection(options = {}) {
         const cancellable = this._renewCancellable();
+        // The request in flight is cancelled; a pill click before the read ends must not resend its text.
+        this._pending = null;
         const clipboard = St.Clipboard.get_default();
         const onText = (type, text) => {
             // The popup may have been destroyed, or a newer click made, while the shell read the selection.
@@ -432,6 +434,9 @@ class TranslatorIndicator extends PanelMenu.Button {
 
         try {
             const translator = await this._getTranslator(cancellable);
+            // A completion already queued may still succeed after cancel(); a cancelled request writes nothing.
+            if (cancellable.is_cancelled())
+                return;
             if (!translator) {
                 this._showStatus(_('Set your DeepL API key in Preferences.'));
                 return;
@@ -441,10 +446,14 @@ class TranslatorIndicator extends PanelMenu.Button {
 
             let target = options.sourceIsMain ? this._secondaryLanguage() : mainLanguage;
             let result = await translator.translate(text, null, target, requestOptions(target));
+            if (cancellable.is_cancelled())
+                return;
             if (!options.sourceIsMain && isSameLanguage(result.detectedSourceLang, mainLanguage)) {
                 pending.sourceIsMain = true;
                 target = this._secondaryLanguage();
                 result = await translator.translate(text, null, target, requestOptions(target));
+                if (cancellable.is_cancelled())
+                    return;
             }
 
             this._directionLabel.text = `${getLanguageName(result.detectedSourceLang)} → ${getLanguageName(target)}`;
