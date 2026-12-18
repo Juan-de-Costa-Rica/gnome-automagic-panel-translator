@@ -15,44 +15,38 @@ Current state only; rewrite it, do not append. History lives in git.
   (every reviewer comment), `dev/EGO-CHECKLIST.md` (how 1.4.0 meets each
   rule), `dev/FACTS.md` (facts from real runs).
 
-## State (2026-12-18)
+## State (2026-12-18, evening)
 
-- `main` of this repo is Plus 1.4.1: core `718041a` (the EGO edition 1.4.1)
-  plus the Plus commits. It has its own panel icon,
-  `icons/automagic-translate-symbolic.svg`, the core glyph with a small plus
-  sign. A 400 drops the style note only when DeepL's message matches
-  `/instruction/i`; the hint shows DeepL's words.
-- 1.4.1 also has a style note for all languages (`style-note-all`, first row
-  of the Style notes group); the request sends `custom_instructions:
-  [allNote, languageNote]`, empty ones left out, and a refusal drops both.
-  Never sent to the real DeepL with two instructions (`dev/FACTS.md`).
-- Proven in headless shells, 2026-12-18 (`tools/smoke-headless.sh`, 55 of 55
-  checks; 61 of 61 with `--with` the EGO 1.4.1 zip, both ACTIVE): GNOME 51.1
-  on the bluefin host, 48.7, 49.10 and 50.6 in podman
-  (`tools/smoke-versions.sh`, Plus zip alone). The checks include typing into
-  Preferences with a virtual keyboard (paste a key and Enter, capture a
-  shortcut, type a style note, Check usage against the fake DeepL) and both
-  400 cases with DeepL's real bodies (`dev/FACTS.md`).
-- Real DeepL: the 1.4.0 keyring and translator modules ran under gjs on
-  bluefin with Juan's key; translations with style notes answered 200, `EN`
-  included. 13 target languages took a note without a 400.
-- Unproven on the real thing: a 400 that refuses a note for a language
-  (never seen); the 1.4.1 icon and flow in Juan's live session; a light
-  panel (the stock panel is dark).
-- Plus 1.4.0 (not 1.4.1; 1.4.1 is not deployed; no all-languages note) is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
-  `26112c07`, installed in `~/.local/share/gnome-shell/extensions`, settings
-  migrated with `tools/migrate-settings-to-plus.sh` (Super+W, ES,
-  prefer_less, auto-copy to secondary). Plus is enabled; the EGO uuid is
-  disabled (its install is the 1.3.1 GNOME 51 build). Live at Juan's next
-  login: unproven on the real thing until he logs in and uses it. Rollback:
-  `~/.archive/2026-12-18/apt-rollback.sh` on bluefin.
+- `main` of this repo is Plus 1.4.1: core `8b5e5df` (the EGO edition 1.4.1)
+  plus the Plus commits. Released on GitHub at 19:50 UTC as `plus-v1.4.1`
+  (asset sha256 `813a35c5...`, byte-identical to a zip built from Plus
+  `cca067a`). Core's `v1.4.1` is released too. Lint was green on both
+  branches before tagging. All four 1.4.x release bodies come from their
+  CHANGELOG sections; the Plus 1.4.0 notes were written by hand, and the
+  Plus CHANGELOG now has its own 1.4.0 block.
+- Plus 1.4.1 is deployed on bluefin (19:57 UTC): release zip `813a35c5`
+  (62 of 62 headless on GNOME 51 first), settings kept, live at Juan's next
+  login. Rollback: `~/.archive/2026-12-18/apt-rollback-plus-1.4.0.sh`. The EGO
+  uuid is disabled there. Unproven on the real thing until Juan logs in and
+  uses it.
+- Own panel icon `icons/automagic-translate-symbolic.svg` (core glyph plus a
+  small plus sign). A 400 drops the style note only when DeepL's message
+  matches `/instruction/i`; the hint shows DeepL's words.
+- Style note for all languages (`style-note-all`): the request sends
+  `custom_instructions: [allNote, languageNote]`, empty ones left out; a
+  refusal drops both. Real DeepL, seen 2026-12-18 with Juan's keyring (core
+  `lib/translator.js`, the same file): two instructions answered 200, an
+  all note with FI target 200, a 301-character note is trimmed (`dev/FACTS.md`).
+- Proven in headless shells: Plus zip 62 of 62 on GNOME 51; smoke on 48 to 51
+  (`tools/smoke-versions.sh`).
+- Unproven on the real thing: Plus 1.4.1 and its icon in Juan's live
+  session; a 400 that refuses a note for one language (never seen); a light
+  panel.
 - Plus lives in its own repo of this Project, not a branch: on the box
   `chepe/gnome-automagic-panel-translator-plus` (Project repo `plus`, land by
-  push). Its `main` is Plus: 10 Plus commits on core `79fb267`. On GitHub it
-  will be the branch `plus`. The box refused a session push to
-  `refs/heads/plus`, and `chepe-agent land` lands only `main`. See
-  `dev/BRANCHES.md`.
-- Next: Juan logs in and checks Plus; site, GitHub release, EGO upload.
+  push). On GitHub it is the branch `plus`. See `dev/BRANCHES.md`.
+- Next: Juan uploads the standard zip to extensions.gnome.org and checks
+  Plus after login; the editions may be renamed.
 
 ## How to build and test
 

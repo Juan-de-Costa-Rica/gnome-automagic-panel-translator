@@ -89,4 +89,5 @@ The install blocks hold versioned URLs and zip names. Change them with each rele
 - `README.md`: the two install blocks and the two release page links.
 - Check the tags `v<version>` and `plus-v<version>` and the asset names match the URLs.
 - Do not link extensions.gnome.org until the extension is approved and its page answers 200.
+- After tagging, set each release body from its CHANGELOG section (`gh release edit TAG --notes-file`); GitHub's generated notes hold only a compare link.
 - After the push, curl every public URL in both files and expect 200.
