@@ -9,8 +9,9 @@ Current state only; rewrite it, do not append. History lives in git.
 - Juan's old copies on bluefin: `~/Code/gnome-automagic-panel-translator`
   (has a `github` remote) and `~/Forgejo/juan/gnome-automagic-panel-translator`
   (Forgejo `juan/`). Do not edit them; this repo supersedes them.
-- Public: github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator, at
-  `07fc8a9`. Pushing there leaves the box: Juan approves first.
+- Public: github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator, with
+  releases `v1.4.1` (core `8b5e5df`) and `plus-v1.4.1` (Plus `cca067a`).
+  Pushing there leaves the box: Juan approves first.
 - Read first: `dev/DESIGN.md` (editions, decisions), `dev/EGO-REVIEWS.md`
   (every reviewer comment), `dev/EGO-CHECKLIST.md` (how 1.4.0 meets each
   rule), `dev/FACTS.md` (facts from real runs).
