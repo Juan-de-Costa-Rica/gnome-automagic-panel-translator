@@ -1,17 +1,21 @@
 # Build the extension zip and attach it to a GitHub release.
 #
-#   tag v1.4.0       builds the standard edition (must be on branch main)
-#   tag plus-v1.4.0  builds the Plus edition (must be on branch plus)
+#   tag v1.5.0      builds Automagic Panel Translator, the main edition
+#                   (must be on branch main; marked Latest)
+#   tag ctt-v1.5.0  builds the CTT Edition (must be on branch ctt)
 #
 # The same file works on both branches. It calls tools/package.sh, which each
-# branch ships, and checks that the tag matches version-name in metadata.json.
+# branch ships, checks that the tag matches version-name and the edition's uuid
+# in metadata.json, and
+# takes the release notes from the "## [<version>]" section of that branch's
+# CHANGELOG.md. It fails before creating anything when a check fails.
 name: Release
 
 on:
   push:
     tags:
       - 'v*'
-      - 'plus-v*'
+      - 'ctt-v*'
 
 permissions:
   contents: read
@@ -35,8 +39,8 @@ jobs:
         run: |
           set -eu
           case "$TAG" in
-            plus-v*) branch=plus; version=${TAG#plus-v}; edition='Plus';     pattern='plus-v*'; latest=false ;;
-            v*)      branch=main; version=${TAG#v};      edition='Standard'; pattern='v*';      latest=true ;;
+            ctt-v*) branch=ctt;  version=${TAG#ctt-v}; uuid=automagic-panel-translator-ctt@juan-de-costa-rica; title='Automagic Panel Translator (CTT Edition)'; latest=false ;;
+            v*)     branch=main; version=${TAG#v};     uuid=automagic-panel-translator@juan-de-costa-rica;     title='Automagic Panel Translator';                latest=true ;;
             *) echo "Unexpected tag: $TAG" >&2; exit 1 ;;
           esac
           if ! git branch -r --contains "$GITHUB_SHA" | grep -qx "  origin/$branch"; then
@@ -48,12 +52,24 @@ jobs:
             echo "Tag says $version but metadata.json says $meta." >&2
             exit 1
           fi
-          echo "EDITION=$edition" >> "$GITHUB_ENV"
-          echo "VERSION=$version" >> "$GITHUB_ENV"
+          # main holds ctt's history, so a v* tag on a ctt commit passes the branch test; the uuid tells them apart.
+          meta_uuid=$(python3 -c 'import json; print(json.load(open("metadata.json"))["uuid"])')
+          if [ "$meta_uuid" != "$uuid" ]; then
+            echo "Tag $TAG needs uuid $uuid but metadata.json says $meta_uuid." >&2
+            exit 1
+          fi
+          echo "TITLE=$title $version" >> "$GITHUB_ENV"
           echo "LATEST=$latest" >> "$GITHUB_ENV"
-          # Release notes compare against the previous tag of the same edition.
-          prev=$(git tag --list "$pattern" --sort=-v:refname | awk -v t="$TAG" 'f{print; exit} $0==t{f=1}')
-          echo "PREV_TAG=$prev" >> "$GITHUB_ENV"
+          # The notes are the CHANGELOG section of this version, without its heading.
+          python3 - "$version" > notes.md <<'PY'
+          import re, sys
+          text = open('CHANGELOG.md', encoding='utf-8').read()
+          match = re.search(r'^## \[' + re.escape(sys.argv[1]) + r'\][^\n]*\n(.*?)(?=^## \[|\Z)', text, re.S | re.M)
+          if not match or not match.group(1).strip():
+              sys.exit(f'CHANGELOG.md has no section for {sys.argv[1]}.')
+          print(match.group(1).strip())
+          PY
+          cat notes.md
 
       - name: Build the zip
         run: |
@@ -66,8 +82,4 @@ jobs:
         run: |
           set -eu
           zip=$(find dist -maxdepth 1 -name '*.zip')
-          args=(--title "$EDITION edition $VERSION" --generate-notes --verify-tag --latest="$LATEST")
-          if [ -n "$PREV_TAG" ]; then
-            args+=(--notes-start-tag "$PREV_TAG")
-          fi
-          gh release create "$TAG" "$zip" "${args[@]}"
+          gh release create "$TAG" "$zip" --title "$TITLE" --notes-file notes.md --verify-tag --latest="$LATEST"

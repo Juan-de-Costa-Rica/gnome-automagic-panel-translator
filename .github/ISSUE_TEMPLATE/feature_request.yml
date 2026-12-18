@@ -5,14 +5,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        The standard edition follows the extensions.gnome.org rules. It cannot read the selection or send text without a user click. Features that break that rule can go in the Plus edition.
+        The CTT Edition (Click To Translate) follows the extensions.gnome.org rules. It cannot read the selection or send text without a user click. Features that break that rule can go in the main edition, Automagic Panel Translator.
   - type: dropdown
     id: edition
     attributes:
       label: Which edition?
       options:
-        - Standard
-        - Plus
+        - Automagic Panel Translator
+        - CTT Edition
         - Both
     validations:
       required: true
