@@ -21,9 +21,12 @@ Current state only; rewrite it, do not append. History lives in git.
   user-set shortcut, copies only on "Copy to clipboard", style notes per
   language, long results scroll. Proven in a headless GNOME 51.1 shell on
   bluefin (`tools/smoke-headless.sh`, 40 of 40 checks).
-- Unproven: GNOME 48, 49 and 50 on a real shell; a real DeepL call from the
-  1.4.0 code (only a local fake); typing in Preferences (the window opens
-  and renders, nothing types into it); Juan's live session.
+- Real DeepL: the 1.4.0 keyring and translator modules ran under gjs on
+  bluefin with Juan's key; translations with style notes answered 200, `EN`
+  included (`dev/FACTS.md`).
+- Unproven: GNOME 48, 49 and 50 on a real shell; the 400 retry without the
+  note against DeepL itself; typing in Preferences (the window opens and
+  renders, nothing types into it); Juan's live session.
 - Juan's live session still runs 1.3.1 (`e1d5fa6`) until someone installs
   1.4.0 there and he logs out and in.
 - Next: Plus on branch `plus` (from this `main`), site, GitHub release, EGO
