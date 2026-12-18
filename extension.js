@@ -97,12 +97,12 @@ const TranslatorIndicator = GObject.registerClass(
 
             // Main container
             const box = new St.BoxLayout({
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 style_class: 'automagic-translator-box',
             });
 
             const headerBox = new St.BoxLayout({
-                vertical: false,
+                orientation: Clutter.Orientation.HORIZONTAL,
                 style_class: 'automagic-header-box',
             });
 
@@ -225,7 +225,7 @@ const TranslatorIndicator = GObject.registerClass(
 
             // Create scrollable container (St.BoxLayout implements StScrollable)
             const scrollBox = new St.BoxLayout({
-                vertical: true,
+                orientation: Clutter.Orientation.VERTICAL,
                 x_expand: true,
             });
 

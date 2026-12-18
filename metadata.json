@@ -3,11 +3,12 @@
   "name": "Automagic Panel Translator",
   "description": "GNOME panel translator with automatic language detection, text selection support, and secure DeepL API key storage.",
   "version": 6,
-  "version-name": "1.3.0",
+  "version-name": "1.3.1",
   "shell-version": [
     "48",
     "49",
-    "50"
+    "50",
+    "51"
   ],
   "url": "https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator",
   "gettext-domain": "automagic-panel-translator",
