@@ -1,73 +1,83 @@
-# Automagic Panel Translator for GNOME Shell
+# Automagic Panel Translator
 
-> Quick translations using DeepL API with secure key storage, smart language detection, and strict selection-based privacy.
+Select text, click the GNOME panel icon, read the DeepL translation.
 
-[![GNOME Shell](https://img.shields.io/badge/GNOME%20Shell-48--49-blue)](https://www.gnome.org/)
-[![License](https://img.shields.io/badge/license-GPL--2.0--or--later-green)](LICENSE)
-[![Version](https://img.shields.io/badge/version-1.0-blue)](CHANGELOG.md)
-[![Website](https://img.shields.io/badge/website-live-blue)](https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/)
+[![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-green)](LICENSE)
+[![GNOME Shell 48 to 51](https://img.shields.io/badge/GNOME%20Shell-48%20to%2051-blue)](https://www.gnome.org/)
 
-**[View Website](https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/)**
+**Site:** <https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/>
 
-## Features
+The extension picks the direction for you. Text in another language goes to your main language. Text in your main language goes to the secondary language you choose. It uses your own DeepL API key and keeps it in GNOME Keyring.
 
-- **Simple** - Highlight text and click the panel icon.
-- **Private** - Strictly translates **selected text only**. Does not read your clipboard without permission.
-- **Secure** - API keys encrypted with GNOME Keyring (libsecret).
-- **Smart** - Auto-detects language and translation direction.
-- **Configurable** - Split auto-copy settings for reading vs. writing modes.
-- **30+ Languages** - Full support for all DeepL-provided languages.
+## Two editions
 
-## Installation
+| | Standard (branch `main`) | Plus (branch `plus`) |
+|---|---|---|
+| Where | [extensions.gnome.org](https://extensions.gnome.org/extension/8709/automagic-panel-translator/) (not approved yet) and GitHub | GitHub only |
+| ID | `automagic-panel-translator@juan-de-costa-rica` | `automagic-panel-translator-plus@juan-de-costa-rica` |
+| Release tags | `v1.4.0` | `plus-v1.4.0` |
+| Open the popup | Shows a "Translate selected text" button. Reads nothing. | Reads the selection and translates at once. |
+| Shortcut | None until you set one | Super+T |
+| Copy | "Copy to clipboard" button | The button, plus auto-copy per direction |
+| Clipboard fallback | No | Optional, off by default |
 
-### From GNOME Extensions
-*Extension is under review - use manual installation below for now*
+The standard edition follows the extensions.gnome.org rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. Plus does more on its own, which those rules do not allow. The two use different IDs and settings, so installing one never overwrites the other. Enable only one at a time. Both share one DeepL key.
 
-### Manual Installation
+## Install
 
-Download and install the latest release:
+You need GNOME Shell 48, 49, 50 or 51, and a DeepL API key (see below).
+
+**From GNOME Extensions:** no version is approved yet. Use a release zip until it is.
+
+**From a release zip:** download the zip for your edition from the [releases page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases), then:
 
 ```bash
-# Download the extension package
-wget https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator/releases/latest/download/automagic-panel-translator@juan-de-costa-rica-v1.zip
-
-# Install (--force overwrites any existing version)
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica-v1.zip
-```
-
-**Restart GNOME Shell:**
-- **Wayland** (Default): Log out and log back in.
-- **X11**: Press `Alt+F2`, type `r`, press Enter.
-
-**Enable the extension:**
-```bash
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
 gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
 ```
 
-## Usage
+For Plus, use `automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip` and the `-plus` ID. On Wayland, log out and back in before you enable it, so GNOME Shell finds the new extension.
 
-The extension translates text with a single click:
+## DeepL key
 
-1. **Select text** - Highlight the text you want to translate with your mouse.
-2. **Click the panel icon** - Translation appears instantly in the popup.
-3. **Copy** - Click the translation result to copy it manually, or enable "Auto-copy" in settings.
+1. Make a DeepL API account at <https://www.deepl.com/pro-api>. The Free plan gives 500,000 characters a month.
+2. Open the preferences (`gnome-extensions prefs <ID>`, or the gear in the popup).
+3. Paste the key into **DeepL API key**.
 
-### Smart Translation Logic
+A key that ends in `:fx` uses the Free endpoint (`api-free.deepl.com`). Any other key uses the Pro endpoint (`api.deepl.com`).
 
-The extension automatically determines the translation direction:
-- **Foreign language detected** → Translates TO your **Main Language** (Reading mode).
-- **Main language detected** → Translates TO selected **Secondary Language** (Writing mode).
+## Privacy
 
-## Security
+- **Read:** the selected text (the primary selection), when you ask for a translation. Plus can also read the clipboard when nothing is selected, if you turn that on.
+- **Sent:** the text, the target language and the formality to DeepL over HTTPS. The usage check in preferences asks DeepL for your character count when you click **Check usage**. Nothing else leaves your machine.
+- **Written:** the clipboard, when you click **Copy to clipboard** (Plus can also auto-copy). Settings go to dconf.
+- **Key:** stored in GNOME Keyring through libsecret. Never in dconf or in a file.
+- No analytics, no telemetry, no update checks.
 
-Your API key is **encrypted at rest** using GNOME Keyring (libsecret). It is never stored in plain text and is isolated to your user account.
+## Build from source
 
-## Requirements
+You need only `python3`.
 
-- GNOME Shell 48+
-- DeepL API key ([get free key](https://www.deepl.com/pro-api))
-- `libsecret` (usually pre-installed)
+```bash
+git clone https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator.git
+cd gnome-automagic-panel-translator
+tools/package.sh          # writes dist/automagic-panel-translator@juan-de-costa-rica.v<version>.zip
+gnome-extensions install --force dist/*.zip
+```
+
+Use `git checkout plus` first for the Plus edition. Lint with ESLint and the config in `eslint.config.mjs`:
+
+```bash
+npm install --no-save eslint@10.17.0 @eslint/js@10.0.1
+npx eslint .
+```
+
+`tools/smoke-headless.sh ZIP` loads a zip in a throwaway headless GNOME Shell and exits 0 when the shell reports the extension active. It never touches your session or settings.
+
+## Contributing
+
+Read [CONTRIBUTING.md](CONTRIBUTING.md). Report bugs on the [issue tracker](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/issues). Report security problems as described in [SECURITY.md](SECURITY.md).
 
 ## License
 
-[GPL-2.0-or-later](LICENSE) © juan-de-costa-rica
+[GPL-2.0-or-later](LICENSE). `lib/keyring.js` is based on code from gsconnect by Andy Holmes, also GPL-2.0-or-later.

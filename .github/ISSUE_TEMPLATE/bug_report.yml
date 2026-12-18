@@ -1,0 +1,52 @@
+name: Bug report
+description: Something does not work.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Never paste your DeepL API key. For a security problem, do not use this form. Read SECURITY.md.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Edition
+      options:
+        - Standard (extensions.gnome.org or v-tag zip)
+        - Plus (plus-v-tag zip)
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Extension version
+      description: Output of `gnome-extensions info <ID>`, or the zip name.
+    validations:
+      required: true
+  - type: input
+    id: gnome
+    attributes:
+      label: GNOME Shell version
+      description: Output of `gnome-shell --version`.
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Distribution and session
+      placeholder: Fedora 44, Wayland
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: From `journalctl --user -b -g automagic`. Remove any key.
+      render: text

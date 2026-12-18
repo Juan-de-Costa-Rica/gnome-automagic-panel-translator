@@ -1,0 +1,31 @@
+# Lint on every push and pull request with the ESLint config in this repo.
+# The same file works on the main and plus branches.
+name: Lint
+
+on:
+  push:
+    branches: [main, plus]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  eslint:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Set up Node.js
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: '22'
+
+      # The repo has no package.json on purpose: the extension zip has no
+      # Node code. Install ESLint on the runner only.
+      - name: Install ESLint
+        run: npm install --no-save --no-package-lock --no-audit --no-fund eslint@10.17.0 @eslint/js@10.0.1
+
+      - name: Run ESLint
+        run: npx --no-install eslint .

@@ -1,777 +1,298 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Automagic Panel Translator - GNOME Shell Extension</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>✨</text></svg>">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --accent: #01cdfe;
-            --accent-bright: #05ffa1;
-            --accent-dim: #0191b5;
-            --text: #e6edf3;
-            --text-dim: #8b949e;
-            --bg: #0d1117;
-            --bg-elevated: #161b22;
-            --border: #30363d;
-        }
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>Automagic Panel Translator: translate selected text from the GNOME panel</title>
+<meta name="description" content="A GNOME Shell extension. Select text, click the panel icon, get a DeepL translation. Two editions: one for extensions.gnome.org, one with extra conveniences.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%233584e4'/%3E%3Ctext x='16' y='23' font-size='19' font-family='sans-serif' font-weight='700' text-anchor='middle' fill='white'%3EA%3C/text%3E%3C/svg%3E">
+<style>
+:root {
+  --bg: #fafafa;
+  --fg: #1e1e1e;
+  --dim: #5e5c64;
+  --card: #ffffff;
+  --line: #d8d8dc;
+  --accent: #1c71d8;
+  --accent-fg: #ffffff;
+  --code-bg: #eeeef0;
+  --warn: #8a5a00;
+  --warn-bg: #fff4d6;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1e1e1e;
+    --fg: #ededed;
+    --dim: #a8a8b0;
+    --card: #2a2a2a;
+    --line: #424246;
+    --accent: #78aeed;
+    --accent-fg: #101010;
+    --code-bg: #121212;
+    --warn: #f8e45c;
+    --warn-bg: #3a3516;
+  }
+}
+* { box-sizing: border-box; }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 1rem/1.6 system-ui, -apple-system, "Segoe UI", Cantarell, "Noto Sans", sans-serif;
+}
+a { color: var(--accent); }
+code, pre, kbd { font-family: ui-monospace, "SF Mono", Menlo, Consolas, "DejaVu Sans Mono", monospace; font-size: 0.92em; }
+code { background: var(--code-bg); padding: 0.1em 0.35em; border-radius: 4px; }
+pre { background: var(--code-bg); padding: 0.9rem 1rem; border-radius: 8px; overflow-x: auto; line-height: 1.5; margin: 0.8rem 0; }
+pre code { background: none; padding: 0; }
+.wrap { max-width: 62rem; margin: 0 auto; padding: 0 1.25rem; }
+header.top { border-bottom: 1px solid var(--line); }
+header.top .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; align-items: center; justify-content: space-between; padding-top: 0.8rem; padding-bottom: 0.8rem; }
+header.top strong { font-weight: 700; }
+nav { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+nav a { color: var(--dim); text-decoration: none; }
+nav a:hover { color: var(--accent); text-decoration: underline; }
+.hero { display: grid; grid-template-columns: 1fr; gap: 2rem; padding: 3rem 0 2.5rem; align-items: center; }
+@media (min-width: 52rem) { .hero { grid-template-columns: 1.1fr 1fr; } }
+h1 { font-size: clamp(1.9rem, 5vw, 2.8rem); line-height: 1.15; margin: 0 0 1rem; }
+h2 { font-size: 1.6rem; margin: 0 0 0.8rem; line-height: 1.25; }
+h3 { font-size: 1.1rem; margin: 1.6rem 0 0.4rem; }
+section { padding: 2.5rem 0; border-top: 1px solid var(--line); }
+.lead { font-size: 1.15rem; color: var(--dim); max-width: 36rem; }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.7rem; margin-top: 1.4rem; }
+.btn { display: inline-block; padding: 0.6rem 1.1rem; border-radius: 8px; border: 1px solid var(--line); background: var(--card); color: var(--fg); text-decoration: none; font-weight: 600; }
+.btn:hover { border-color: var(--accent); }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-fg); }
+.badge { display: inline-block; font-size: 0.8rem; font-weight: 600; padding: 0.1em 0.6em; border-radius: 99px; background: var(--warn-bg); color: var(--warn); vertical-align: middle; }
+.note { border-left: 4px solid var(--accent); background: var(--card); padding: 0.7rem 1rem; border-radius: 0 8px 8px 0; margin: 1rem 0; }
+.cards { display: grid; grid-template-columns: 1fr; gap: 1rem; }
+@media (min-width: 46rem) { .cards { grid-template-columns: 1fr 1fr; } }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 1.1rem 1.3rem; }
+.card h3 { margin-top: 0; }
+.card ul { padding-left: 1.2rem; margin: 0.5rem 0; }
+.table-wrap { overflow-x: auto; margin: 1rem 0; }
+table { border-collapse: collapse; width: 100%; min-width: 34rem; }
+th, td { text-align: left; padding: 0.55rem 0.7rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-size: 0.9rem; color: var(--dim); font-weight: 600; }
+details { border-bottom: 1px solid var(--line); padding: 0.7rem 0; }
+summary { cursor: pointer; font-weight: 600; }
+details p { margin: 0.5rem 0 0; color: var(--dim); }
+footer { border-top: 1px solid var(--line); padding: 1.8rem 0 2.5rem; color: var(--dim); font-size: 0.95rem; }
+footer .wrap { display: flex; flex-wrap: wrap; gap: 0.5rem 1.5rem; }
+ol.steps { padding-left: 1.3rem; }
+ol.steps li { margin: 0.4rem 0; }
 
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            line-height: 1.7;
-        }
-
-        .container {
-            max-width: 900px;
-            margin: 0 auto;
-            padding: 0 2rem;
-        }
-
-        /* Hero Section */
-        .hero {
-            min-height: 90vh;
-            display: flex;
-            align-items: center;
-            position: relative;
-            padding: 4rem 0;
-        }
-
-        .hero::before {
-            content: '';
-            position: absolute;
-            top: 0;
-            left: 50%;
-            width: 100%;
-            height: 100%;
-            background: radial-gradient(circle at center, rgba(1, 205, 254, 0.08) 0%, transparent 70%);
-            transform: translateX(-50%);
-            z-index: 0;
-        }
-
-        .hero-content {
-            position: relative;
-            z-index: 1;
-        }
-
-        .hero h1 {
-            font-size: clamp(2.5rem, 6vw, 4rem);
-            font-weight: 800;
-            line-height: 1.1;
-            margin-bottom: 1.5rem;
-        }
-
-        .hero h1 .highlight {
-            color: var(--accent);
-            position: relative;
-        }
-
-        .hero .tagline {
-            font-size: clamp(1.2rem, 3vw, 1.5rem);
-            color: var(--text-dim);
-            margin-bottom: 2rem;
-            max-width: 600px;
-        }
-
-        .hero-stats {
-            display: flex;
-            gap: 3rem;
-            margin: 2rem 0;
-            flex-wrap: wrap;
-        }
-
-        .stat {
-            display: flex;
-            flex-direction: column;
-        }
-
-        .stat-number {
-            font-size: 2rem;
-            font-weight: 800;
-            color: var(--accent);
-            font-family: 'JetBrains Mono', monospace;
-        }
-
-        .stat-label {
-            font-size: 0.9rem;
-            color: var(--text-dim);
-        }
-
-        .cta-primary {
-            display: inline-block;
-            padding: 1rem 2.5rem;
-            background: var(--accent);
-            color: var(--bg);
-            text-decoration: none;
-            border-radius: 6px;
-            font-weight: 700;
-            font-size: 1.1rem;
-            transition: all 0.2s;
-            margin-top: 1rem;
-            border: 2px solid var(--accent);
-        }
-
-        .cta-primary:hover {
-            background: transparent;
-            color: var(--accent);
-            transform: translateY(-2px);
-            box-shadow: 0 4px 20px rgba(1, 205, 254, 0.3);
-        }
-
-        .cta-secondary {
-            display: inline-block;
-            padding: 1rem 2.5rem;
-            background: transparent;
-            color: var(--text-dim);
-            text-decoration: none;
-            border: 1px solid var(--border);
-            border-radius: 6px;
-            font-weight: 600;
-            font-size: 1.1rem;
-            transition: all 0.2s;
-            margin-top: 1rem;
-            margin-left: 1rem;
-        }
-
-        .cta-secondary:hover {
-            border-color: var(--accent);
-            color: var(--accent);
-        }
-
-        /* Benefits Section */
-        .benefits {
-            padding: 6rem 0;
-            background: linear-gradient(to bottom, transparent, rgba(1, 205, 254, 0.02), transparent);
-        }
-
-        .benefits h2 {
-            font-size: 2.5rem;
-            text-align: center;
-            margin-bottom: 1rem;
-            font-weight: 800;
-        }
-
-        .benefits-subtitle {
-            text-align: center;
-            color: var(--text-dim);
-            font-size: 1.2rem;
-            margin-bottom: 4rem;
-        }
-
-        .benefits-grid {
-            display: grid;
-            grid-template-columns: repeat(2, 1fr);
-            gap: 2rem;
-            margin-top: 3rem;
-        }
-
-        .benefit-card {
-            background: var(--bg-elevated);
-            border: 1px solid var(--border);
-            border-radius: 8px;
-            padding: 2rem;
-            transition: all 0.3s;
-        }
-
-        .benefit-card:hover {
-            border-color: var(--accent);
-            transform: translateY(-4px);
-        }
-
-        .benefit-icon {
-            font-size: 2.5rem;
-            margin-bottom: 1rem;
-            display: block;
-        }
-
-        .benefit-card h3 {
-            font-size: 1.3rem;
-            margin-bottom: 0.75rem;
-            color: var(--text);
-            font-weight: 700;
-        }
-
-        .benefit-card p {
-            color: var(--text-dim);
-            line-height: 1.7;
-        }
-
-        /* Social Proof */
-        .social-proof {
-            text-align: center;
-            padding: 4rem 0;
-            border-top: 1px solid var(--border);
-            border-bottom: 1px solid var(--border);
-        }
-
-        .social-proof-text {
-            font-size: 1.1rem;
-            color: var(--text-dim);
-            max-width: 600px;
-            margin: 0 auto 2rem;
-        }
-
-        .trust-badge {
-            display: inline-block;
-            padding: 0.5rem 1.5rem;
-            background: rgba(5, 255, 161, 0.1);
-            border: 1px solid var(--accent-bright);
-            border-radius: 50px;
-            color: var(--accent-bright);
-            font-size: 0.9rem;
-            font-weight: 600;
-            margin: 0.5rem;
-        }
-
-        /* Regular sections */
-        header {
-            padding: 2rem 0;
-            border-bottom: 1px solid var(--border);
-            position: sticky;
-            top: 0;
-            background: var(--bg);
-            backdrop-filter: blur(10px);
-            z-index: 100;
-        }
-
-        nav {
-            display: flex;
-            gap: 1.5rem;
-            justify-content: center;
-            flex-wrap: wrap;
-        }
-
-        nav a {
-            color: var(--text-dim);
-            text-decoration: none;
-            font-size: 0.95rem;
-            transition: color 0.2s;
-        }
-
-        nav a:hover {
-            color: var(--accent);
-        }
-
-        section {
-            padding: 5rem 0;
-        }
-
-        section:not(:last-child) {
-            border-bottom: 1px solid var(--border);
-        }
-
-        h2 {
-            font-size: 2rem;
-            margin-bottom: 1.5rem;
-            font-weight: 700;
-        }
-
-        h3 {
-            font-size: 1.3rem;
-            margin-top: 2.5rem;
-            margin-bottom: 1rem;
-            font-weight: 600;
-            color: var(--accent);
-        }
-
-        p {
-            color: var(--text-dim);
-            margin-bottom: 1rem;
-            max-width: 70ch;
-        }
-
-        .feature-list {
-            list-style: none;
-            margin: 1.5rem 0;
-        }
-
-        .feature-list li {
-            padding: 0.5rem 0 0.5rem 1.5rem;
-            position: relative;
-            color: var(--text-dim);
-        }
-
-        .feature-list li::before {
-            content: '→';
-            position: absolute;
-            left: 0;
-            color: var(--accent);
-        }
-
-        .code-block {
-            background: var(--bg-elevated);
-            border: 1px solid var(--accent);
-            border-radius: 8px;
-            padding: 1.5rem;
-            margin: 2rem 0;
-            overflow-x: auto;
-            position: relative;
-        }
-
-        .code-block::before {
-            content: 'COPY THIS';
-            position: absolute;
-            top: 0.5rem;
-            right: 1rem;
-            font-size: 0.7rem;
-            color: var(--accent);
-            font-weight: 700;
-            letter-spacing: 0.5px;
-        }
-
-        .code-block pre {
-            font-family: 'JetBrains Mono', monospace;
-            font-size: 0.9rem;
-            line-height: 1.8;
-            color: var(--text);
-        }
-
-        .code-block code {
-            color: var(--accent-bright);
-        }
-
-        .note {
-            background: rgba(1, 205, 254, 0.05);
-            border-left: 3px solid var(--accent);
-            padding: 1rem 1.5rem;
-            margin: 1.5rem 0;
-            border-radius: 0 6px 6px 0;
-        }
-
-        .note p {
-            margin: 0;
-            color: var(--text);
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 1.5rem 0;
-        }
-
-        th, td {
-            padding: 0.75rem;
-            text-align: left;
-            border-bottom: 1px solid var(--border);
-        }
-
-        th {
-            color: var(--text);
-            font-weight: 600;
-            font-size: 0.9rem;
-        }
-
-        td {
-            color: var(--text-dim);
-            font-size: 0.95rem;
-        }
-
-        .workflow-step {
-            margin: 2rem 0;
-            padding-left: 2rem;
-            border-left: 2px solid var(--border);
-        }
-
-        .workflow-step h4 {
-            color: var(--text);
-            margin-bottom: 0.5rem;
-            font-weight: 600;
-        }
-
-        .cta-box {
-            background: linear-gradient(135deg, rgba(1, 205, 254, 0.1), rgba(5, 255, 161, 0.1));
-            border: 1px solid var(--accent);
-            border-radius: 8px;
-            padding: 3rem;
-            margin: 4rem 0;
-            text-align: center;
-        }
-
-        .cta-box h3 {
-            color: var(--text);
-            font-size: 2rem;
-            margin: 0 0 1rem 0;
-        }
-
-        .cta-box p {
-            margin: 0 auto 2rem;
-            max-width: 500px;
-        }
-
-        footer {
-            padding: 3rem 0;
-            text-align: center;
-            border-top: 1px solid var(--border);
-            color: var(--text-dim);
-            font-size: 0.9rem;
-        }
-
-        .footer-links {
-            margin-top: 1rem;
-            display: flex;
-            justify-content: center;
-            gap: 2rem;
-            flex-wrap: wrap;
-        }
-
-        .footer-links a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-
-        .footer-links a:hover {
-            text-decoration: underline;
-        }
-
-        @media (max-width: 768px) {
-            .hero-stats {
-                gap: 2rem;
-            }
-
-            .cta-secondary {
-                margin-left: 0;
-                display: block;
-                margin-top: 1rem;
-            }
-
-            .benefits-grid {
-                grid-template-columns: 1fr;
-            }
-        }
-    </style>
+/* Popup mock. Placeholder drawn in HTML and CSS, not a real screenshot. */
+.shot { margin: 0; }
+.shot figcaption { color: var(--dim); font-size: 0.85rem; margin-top: 0.5rem; }
+.gnome { background: #0b0b0b; border-radius: 12px; padding: 0 0 1rem; overflow: hidden; color: #fff; font-size: 0.9rem; line-height: 1.4; box-shadow: 0 6px 24px rgba(0,0,0,0.25); }
+.gnome .bar { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 0.3rem 0.9rem; font-size: 0.85rem; font-weight: 600; }
+.gnome .bar .icon { background: rgba(255,255,255,0.18); border-radius: 99px; padding: 0.05rem 0.7rem; }
+.gnome .menu { background: #2e2e32; border: 1px solid #1c1c1f; border-radius: 14px; margin: 0.5rem 0.9rem 0 auto; width: min(100%, 22rem); padding: 0.8rem; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
+.gnome .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
+.gnome .head b { font-weight: 800; }
+.gnome .gear { opacity: 0.8; }
+.gnome .src { border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04); border-radius: 8px; padding: 0.5rem 0.6rem; color: rgba(255,255,255,0.75); font-style: italic; margin-bottom: 0.5rem; }
+.gnome .row { display: flex; justify-content: space-between; color: rgba(255,255,255,0.55); font-size: 0.82rem; margin-bottom: 0.3rem; }
+.gnome .res { background: rgba(255,255,255,0.07); border-radius: 8px; padding: 0.6rem; min-height: 3.2rem; }
+.gnome .copy { margin-top: 0.6rem; display: inline-block; background: #3584e4; border-radius: 8px; padding: 0.3rem 0.8rem; font-weight: 600; }
+</style>
 </head>
 <body>
-    <header>
-        <nav>
-            <a href="#benefits">Why Automagic Panel Translator</a>
-            <a href="#install">Install</a>
-            <a href="#usage">How to Use</a>
-            <a href="#technical">Technical Details</a>
-        </nav>
-    </header>
 
-    <main>
-        <!-- Hero Section -->
-        <section class="hero">
-            <div class="container">
-                <div class="hero-content">
-                    <h1>
-                        Stop copying text between<br/>
-                        windows and <span class="highlight">just translate</span>
-                    </h1>
-                    <p class="tagline">
-                        One click. Instant translation. Auto-copied. 30+ languages. Zero hassle. Built for GNOME Shell.
-                    </p>
+<header class="top">
+  <div class="wrap">
+    <strong>Automagic Panel Translator</strong>
+    <nav aria-label="Sections">
+      <a href="#editions">Editions</a>
+      <a href="#install">Install</a>
+      <a href="#deepl">DeepL key</a>
+      <a href="#privacy">Privacy</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator">GitHub</a>
+    </nav>
+  </div>
+</header>
 
-                    <div class="hero-stats">
-                        <div class="stat">
-                            <span class="stat-number">500k</span>
-                            <span class="stat-label">Free chars/month</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-number">30+</span>
-                            <span class="stat-label">Languages</span>
-                        </div>
-                        <div class="stat">
-                            <span class="stat-number">1-click</span>
-                            <span class="stat-label">To translate</span>
-                        </div>
-                    </div>
+<main>
+<div class="wrap">
 
-                    <div>
-                        <a href="#install" class="cta-primary">Get It Now - It's Free</a>
-                        <a href="#technical" class="cta-secondary">See Technical Details</a>
-                    </div>
-                </div>
-            </div>
-        </section>
+<div class="hero">
+  <div>
+    <h1>Translate the text you selected, from the GNOME panel.</h1>
+    <p class="lead">Select text in any app, click the panel icon, and read the DeepL translation. It picks the direction for you: foreign text goes to your language, and your language goes to the one you choose.</p>
+    <div class="buttons">
+      <a class="btn primary" href="#install">Install</a>
+      <a class="btn" href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator">View on GitHub</a>
+    </div>
+    <p style="color:var(--dim);font-size:0.9rem;margin-top:1rem">GNOME Shell 48, 49, 50 and 51. Free software, GPL-2.0-or-later. You bring your own DeepL API key.</p>
+  </div>
 
-        <!-- Benefits Section -->
-        <section id="benefits" class="benefits">
-            <div class="container">
-                <h2>What makes translation less annoying</h2>
-                <p class="benefits-subtitle">Because your time is worth more than tab-switching hell</p>
+  <figure class="shot">
+    <div class="gnome" role="img" aria-label="Mock-up of the translator popup under the GNOME top bar. It shows a Spanish sentence, the direction ES to EN, and the English translation.">
+      <div class="bar"><span>Activities</span><span>Fri 18 Dec</span><span class="icon">A→文</span></div>
+      <div class="menu">
+        <div class="head"><b>Automagic Panel Translator</b><span class="gear">⚙</span></div>
+        <div class="src">“¿Dónde queda la parada de autobús?”</div>
+        <div class="row"><span>Spanish → English</span><span>Secondary language: French</span></div>
+        <div class="res">Where is the bus stop?</div>
+        <span class="copy">Copy to clipboard</span>
+      </div>
+    </div>
+    <figcaption>Placeholder mock-up, drawn in CSS. It is not a real screenshot.</figcaption>
+  </figure>
+</div>
 
-                <div class="benefits-grid">
-                    <div class="benefit-card">
-                        <span class="benefit-icon">🎯</span>
-                        <h3>Lives in your panel</h3>
-                        <p>
-                            Native GNOME integration. No new windows, no browser tabs.
-                            Just click the icon and get your translation. Stays out of your way.
-                        </p>
-                    </div>
+<section id="how">
+  <h2>How it works</h2>
+  <ol class="steps">
+    <li>Select text in any app.</li>
+    <li>Open the panel menu and click <strong>Translate selected text</strong>. The popup then shows the exact text it sent.</li>
+    <li>Read the translation. Click <strong>Copy to clipboard</strong>, or click the secondary language button to change the target.</li>
+  </ol>
+  <p>It uses DeepL, so it handles every language DeepL does. Direction is automatic: if the text is not in your main language, it goes to your main language. If it is, it goes to your secondary language. Formality is a setting. Your API key is kept in GNOME Keyring.</p>
+</section>
 
-                    <div class="benefit-card">
-                        <span class="benefit-icon">✨</span>
-                        <h3>Works with selection</h3>
-                        <p>
-                            Just highlight text and click. No need to copy it first.
-                        </p>
-                    </div>
+<section id="editions">
+  <h2>Two editions</h2>
+  <p>The two editions share one code base and one DeepL key. They differ in how much they do for you before you ask.</p>
+  <div class="cards">
+    <div class="card">
+      <h3>Automagic Panel Translator</h3>
+      <p><span class="badge">extensions.gnome.org: not approved yet</span></p>
+      <p>Follows every extensions.gnome.org rule. It reads your selection and sends it to DeepL only after you click a control that says so. Branch <code>main</code>.</p>
+    </div>
+    <div class="card">
+      <h3>Automagic Panel Translator Plus</h3>
+      <p><span class="badge">GitHub only</span></p>
+      <p>The author's daily driver. It does more on its own, which the extensions.gnome.org rules do not allow. Branch <code>plus</code>. It has its own ID, so the two never overwrite each other.</p>
+    </div>
+  </div>
 
-                    <div class="benefit-card">
-                        <span class="benefit-icon">🧠</span>
-                        <h3>Figures out what you want</h3>
-                        <p>
-                            Auto-detects language and direction. Reading Spanish? Goes to English.
-                            Writing in English? Goes to your target language. Zero manual switching.
-                        </p>
-                    </div>
+  <div class="table-wrap">
+  <table>
+    <thead><tr><th>Behaviour</th><th>Standard edition</th><th>Plus edition</th></tr></thead>
+    <tbody>
+      <tr><td>Open the popup</td><td>Shows a “Translate selected text” button. Reads nothing yet.</td><td>Reads the selection and translates at once.</td></tr>
+      <tr><td>Text source</td><td>The selection, read when you click.</td><td>The selection. An optional setting falls back to the clipboard when nothing is selected.</td></tr>
+      <tr><td>Keyboard shortcut</td><td>Off until you set one in preferences. Its label says it sends the selection to DeepL.</td><td>Super+T by default.</td></tr>
+      <tr><td>Copy the result</td><td>A “Copy to clipboard” button.</td><td>The same button, plus auto-copy settings per direction.</td></tr>
+      <tr><td>Close after shortcut and copy</td><td>No.</td><td>Optional, off by default.</td></tr>
+      <tr><td>Change target language</td><td>Translates again only if you already translated this text.</td><td>Translates again at once.</td></tr>
+      <tr><td>Where to get it</td><td>GitHub. extensions.gnome.org after approval.</td><td>GitHub only.</td></tr>
+    </tbody>
+  </table>
+  </div>
 
-                    <div class="benefit-card">
-                        <span class="benefit-icon">📋</span>
-                        <h3>Auto-copy means one less step</h3>
-                        <p>
-                            Translation hits your clipboard automatically. Translate → Paste. That's it.
-                        </p>
-                    </div>
-                </div>
-            </div>
-        </section>
+  <div class="note">
+    <strong>Why the split.</strong> extensions.gnome.org reviewers do not accept an extension that reads the clipboard or sends text to a server without a clear user action. The standard edition waits for your click. Plus does not wait. Plus is open source and not hidden: it is simply not eligible for that site.
+  </div>
+  <p>Both editions support the same languages, formality setting, secondary language list and key storage. Install one at a time. Enable only one.</p>
+</section>
 
-        <!-- Social Proof -->
-        <section class="social-proof">
-            <div class="container">
-                <p class="social-proof-text">
-                    Powered by DeepL's industry-leading neural translation.
-                    Used by developers, translators, and anyone tired of browser-based translation workflows.
-                </p>
-                <div>
-                    <span class="trust-badge">✓ Open Source</span>
-                    <span class="trust-badge">✓ MIT Licensed</span>
-                    <span class="trust-badge">✓ Zero Telemetry</span>
-                </div>
-            </div>
-        </section>
+<section id="install">
+  <h2>Install</h2>
+  <p>You need GNOME Shell 48 to 51 and a <a href="#deepl">DeepL API key</a>. GNOME Shell must start after the install so it can find the new extension: on Wayland, log out and back in.</p>
 
-        <!-- Installation Section -->
-        <section id="install">
-            <div class="container">
-                <h2>Installation</h2>
-                <p style="font-size: 1.1rem; margin-bottom: 2rem;">
-                    Takes about 2 minutes. Seriously.
-                </p>
+  <h3>Standard edition from extensions.gnome.org <span class="badge">not approved yet</span></h3>
+  <p>The listing exists: <a href="https://extensions.gnome.org/extension/8709/automagic-panel-translator/">extensions.gnome.org/extension/8709</a>. No version is approved, so do not expect a download there yet. This edition will be submitted for review. Until it is approved, install from GitHub.</p>
 
-                <h3>Requirements</h3>
-                <ul class="feature-list">
-                    <li>GNOME Shell 48+</li>
-                    <li>DeepL API key (free tier: 500,000 characters/month)</li>
-                    <li>libsecret (usually pre-installed on GNOME systems)</li>
-                </ul>
-
-                <h3>Installation Commands</h3>
-                <div class="code-block">
-<pre><code># Download the extension package
-wget https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator/releases/latest/download/automagic-panel-translator@juan-de-costa-rica.zip
-
-# Install (--force overwrites any existing version)
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.zip
-
-# Log out and log back in (required for GNOME to discover the extension)
-
-# Enable the extension
+  <h3>Standard edition from GitHub</h3>
+  <p>Download <code>automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip</code> from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases">releases page</a> (tags that start with <code>v</code>). Then:</p>
+<pre><code>gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+# log out and back in, then:
 gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pre>
-                </div>
 
-                <div class="note">
-                    <p><strong>Note:</strong> The logout/login step is required on Wayland. GNOME Shell needs to restart to discover new extensions.</p>
-                </div>
+  <h3>Plus edition from GitHub</h3>
+  <p>Download <code>automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip</code> from the same releases page (tags that start with <code>plus-v</code>). Then:</p>
+<pre><code>gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
+# log out and back in, then:
+gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica</code></pre>
+  <p>The Plus edition does not update itself. Download a new zip when a new release appears.</p>
 
-                <h3>Get Your API Key</h3>
-                <p>
-                    Sign up for a free DeepL API account at <a href="https://www.deepl.com/pro-api" style="color: var(--accent);">deepl.com/pro-api</a>.
-                    Make sure you get the <strong>free API key</strong>, not the Pro tier key (they're different).
-                </p>
-                <p>
-                    Once you have the key, right-click the extension icon in your panel → Preferences → paste your API key.
-                    The extension stores it encrypted in GNOME Keyring.
-                </p>
+  <h3>Open the preferences</h3>
+<pre><code>gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica</code></pre>
+  <p>For Plus, use <code>automagic-panel-translator-plus@juan-de-costa-rica</code>. You can also click the gear in the popup.</p>
+</section>
 
-                <div class="cta-box">
-                    <h3>Ready to stop wasting time on translations?</h3>
-                    <p>Get the extension installed in under 2 minutes and start translating smarter.</p>
-                    <a href="https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator/releases/latest" class="cta-primary">Download Now</a>
-                </div>
-            </div>
-        </section>
+<section id="deepl">
+  <h2>Set up your DeepL key</h2>
+  <ol class="steps">
+    <li>Make a DeepL API account at <a href="https://www.deepl.com/pro-api">deepl.com/pro-api</a>. The API Free plan covers 500,000 characters a month. It is a different product from the DeepL web app.</li>
+    <li>Copy the authentication key from your DeepL account page.</li>
+    <li>Open the extension preferences, paste the key into <strong>DeepL API key</strong>, and save.</li>
+  </ol>
+  <p>A free key ends in <code>:fx</code>. The extension reads that and uses the Free endpoint, <code>api-free.deepl.com</code>. Any other key uses the Pro endpoint, <code>api.deepl.com</code>. The <strong>Check usage</strong> button in preferences shows how many characters you have used. DeepL is contacted only when you click it.</p>
+</section>
 
-        <!-- Usage Section -->
-        <section id="usage">
-            <div class="container">
-                <h2>How to Use</h2>
+<section id="privacy">
+  <h2>Privacy</h2>
+  <div class="cards">
+    <div class="card">
+      <h3>What it reads</h3>
+      <ul>
+        <li>The selected text, when you ask for a translation. In Plus this also happens when you open the popup or press the shortcut.</li>
+        <li>In Plus only, and only if you turn it on: the clipboard, when nothing is selected.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What it sends, and where</h3>
+      <ul>
+        <li>The text, the target language and the formality setting go to DeepL over HTTPS. DeepL also detects the source language, so the text must go there for that.</li>
+        <li>Your key goes in the request header. The usage check in preferences asks DeepL for your character count.</li>
+        <li>Nothing goes anywhere else.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>What it writes</h3>
+      <ul>
+        <li>The clipboard, with the translation, when you click Copy. In Plus, also after a translation if you turn auto-copy on.</li>
+        <li>Your settings, in the normal GNOME settings store (dconf).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h3>Where your key lives</h3>
+      <ul>
+        <li>In GNOME Keyring, through libsecret. It is not in dconf and not in a file in the extension folder.</li>
+        <li>Both editions use the same keyring entry, so one key serves both.</li>
+      </ul>
+    </div>
+  </div>
+  <p>There are no analytics, no telemetry and no update checks in the code. Read the source to confirm: it is a few small files. DeepL handles your text under <a href="https://www.deepl.com/en/pro-license">its own terms</a>.</p>
+</section>
 
-                <div class="workflow-step">
-                    <h4>1. Configure Your Languages</h4>
-                    <p>Set your main language (default: English) and pick which secondary languages you want as quick buttons in the panel menu.</p>
-                    <p>The extension will auto-detect the source language and translate in the right direction based on what it detects.</p>
-                </div>
+<section id="faq">
+  <h2>FAQ</h2>
+  <details><summary>Does it work without a DeepL key?</summary><p>No. It has no built-in translator. The free DeepL API plan is enough for normal use.</p></details>
+  <details><summary>Does it work offline?</summary><p>No. Every translation is a request to DeepL.</p></details>
+  <details><summary>Why is the standard edition not on extensions.gnome.org yet?</summary><p>No version is approved yet. Earlier versions were rejected for reading the clipboard and sending it when the menu opens. The standard edition was rebuilt so that nothing is read or sent before you click, and it will be submitted again.</p></details>
+  <details><summary>Can I run both editions?</summary><p>You can install both. Enable one at a time, since both add a panel icon and both can react to a shortcut.</p></details>
+  <details><summary>Why did the extension stop working after a GNOME update?</summary><p>Each GNOME release can change shell internals. Version 1.3.1 fixed the load error on GNOME 51. Open an issue with your GNOME version if it breaks again.</p></details>
+  <details><summary>Does it run on X11?</summary><p>The code does not depend on the display server, but it has been tested on Wayland only. If it fails on X11, open an issue.</p></details>
+  <details><summary>How do I remove it?</summary><p><code>gnome-extensions uninstall automagic-panel-translator@juan-de-costa-rica</code>. Delete the entry named “Translation API Key” from Passwords and Keys if you also want the stored key gone.</p></details>
+</section>
 
-                <div class="workflow-step">
-                    <h4>2. Translate Text</h4>
-                    <p>Select text with your mouse.</p>
-                    <p>Click the extension icon in the panel. The translation will appear in the popup.</p>
-                </div>
+<section id="support">
+  <h2>Support</h2>
+  <p>Report a bug or ask a question on the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/issues">issue tracker</a>. Include your GNOME Shell version and which edition you use. For security problems, read the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/blob/main/SECURITY.md">security policy</a> first.</p>
+  <p>The extension is free. If it saves you time and you want to give something back, the author accepts Ethereum at:</p>
+  <p><code style="word-break:break-all">0x55DE05974F8590ee9F4d013E1b63FcC68661136E</code></p>
+</section>
 
-                <div class="workflow-step">
-                    <h4>3. Pick Target Language</h4>
-                    <p>Click one of the language buttons in the popup menu. Translation happens instantly and appears in the popup.</p>
-                </div>
+</div>
+</main>
 
-                <div class="workflow-step">
-                    <h4>4. Auto-Copy & Paste</h4>
-                    <p>Translation is automatically copied to your clipboard (configurable in settings). Just paste it wherever you need it.</p>
-                </div>
+<footer>
+  <div class="wrap">
+    <span>GPL-2.0-or-later. Made by Juan de Costa Rica.</span>
+    <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator">Source</a>
+    <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases">Releases</a>
+    <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/blob/main/CHANGELOG.md">Changelog</a>
+    <a href="https://extensions.gnome.org/extension/8709/automagic-panel-translator/">extensions.gnome.org (not approved yet)</a>
+  </div>
+</footer>
 
-                <h3>Translation Logic</h3>
-                <p>The extension detects the source language automatically:</p>
-                <ul class="feature-list">
-                    <li>If source ≠ main language → translates to main language (e.g., Spanish → English)</li>
-                    <li>If source = main language → translates to selected secondary language (e.g., English → Spanish)</li>
-                </ul>
-                <p>No need to manually switch modes or directions. It just figures it out.</p>
-
-                <h3>Settings</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Setting</th>
-                            <th>What It Does</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>API Key</td>
-                            <td>Your DeepL API key (stored encrypted in GNOME Keyring)</td>
-                        </tr>
-                        <tr>
-                            <td>Main Language</td>
-                            <td>Your primary language (default: EN)</td>
-                        </tr>
-                        <tr>
-                            <td>Available Languages</td>
-                            <td>Comma-separated language codes that appear as buttons</td>
-                        </tr>
-                        <tr>
-                            <td>Auto-copy</td>
-                            <td>Auto-copy the translated text to the clipboard</td>
-                        </tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>
-
-        <!-- Technical Details Section -->
-        <section id="technical">
-            <div class="container">
-                <h2>Technical Details</h2>
-                <p style="font-size: 1.1rem; color: var(--text);">
-                    For the developers who actually care about what's under the hood.
-                </p>
-
-                <h3>Architecture</h3>
-                <ul class="feature-list">
-                    <li><strong>extension.js</strong> - Main UI and extension logic (22KB)</li>
-                    <li><strong>translator.js</strong> - DeepL API wrapper with input validation</li>
-                    <li><strong>prefs.js</strong> - Preferences dialog</li>
-                    <li><strong>lib/keyring.js</strong> - Secure storage wrapper for libsecret</li>
-                    <li><strong>lib/languageMap.js</strong> - Shared language code/name mappings</li>
-                </ul>
-
-                <h3>Code Quality</h3>
-                <ul class="feature-list">
-                    <li>Modern async/await patterns throughout (no callback hell)</li>
-                    <li>Memory leak prevention via Gio.Cancellable for all async operations</li>
-                    <li>Input validation on all user inputs and API calls</li>
-                    <li>ESLint configuration enforced (zero errors/warnings)</li>
-                    <li>Comprehensive JSDoc documentation on all public APIs</li>
-                    <li>Proper Soup.Session cleanup with abort() on destroy</li>
-                </ul>
-
-                <h3>Security</h3>
-                <p>
-                    API keys are stored using libsecret (GNOME Keyring), which provides encryption at rest.
-                    The extension never stores the API key in plain text. If you previously used an older version,
-                    the extension will automatically migrate your key from dconf to encrypted storage on first run.
-                </p>
-
-                <h3>Dependencies</h3>
-                <table>
-                    <thead>
-                        <tr>
-                            <th>Library</th>
-                            <th>Purpose</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr>
-                            <td>Soup 3</td>
-                            <td>HTTP requests to DeepL API</td>
-                        </tr>
-                        <tr>
-                            <td>libsecret</td>
-                            <td>Encrypted keyring storage</td>
-                        </tr>
-                        <tr>
-                            <td>Gio, GLib, St, Clutter</td>
-                            <td>Standard GNOME platform libraries</td>
-                        </tr>
-                    </tbody>
-                </table>
-
-                <h3>API Usage</h3>
-                <p>
-                    Calls api-free.deepl.com when you click "Translate". No telemetry, no tracking.
-                    Your text is only sent to DeepL's API when you explicitly request a translation.
-                </p>
-
-                <h3>Supported Languages</h3>
-                <p>
-                    All DeepL-supported languages: EN, ES, FR, DE, IT, PT-BR, PT-PT, NL, DA, SV, NB, FI,
-                    PL, CS, SK, HU, RO, BG, SL, LT, LV, ET, UK, RU, TR, EL, JA, ZH, KO, ID, AR
-                </p>
-
-                <h3>Development</h3>
-                <p>Repository: <a href="https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator" style="color: var(--accent);">github.com/juan-de-costa-rica/gnome-automagic-panel-translator</a></p>
-                <p>Report issues: <a href="https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator/issues" style="color: var(--accent);">GitHub Issues</a></p>
-                <p>License: MIT</p>
-            </div>
-        </section>
-        <!-- Support Section -->
-        <section id="support" style="padding: 4rem 0; background: linear-gradient(135deg, rgba(1, 205, 254, 0.05), rgba(5, 255, 161, 0.05)); border-top: 1px solid var(--border);">
-            <div class="container" style="text-align: center;">
-                <h2 style="margin-bottom: 1rem;">Support Development</h2>
-                <p style="color: var(--text-dim); margin-bottom: 2rem; max-width: 600px; margin-left: auto; margin-right: auto;">
-                    If you find this extension useful, consider supporting its continued development and maintenance.
-                </p>
-                <div style="background: var(--bg-elevated); border: 1px solid var(--accent); border-radius: 8px; padding: 2rem; max-width: 500px; margin: 0 auto;">
-                    <p style="color: var(--text); margin-bottom: 0.5rem; font-weight: 600;">Ethereum</p>
-                    <code style="background: var(--bg); padding: 0.75rem 1rem; border-radius: 6px; display: inline-block; color: var(--accent); font-size: 0.9rem; word-break: break-all;">0x55DE05974F8590ee9F4d013E1b63FcC68661136E</code>
-                </div>
-            </div>
-        </section>
-    </main>
-
-    <footer>
-        <div class="container">
-            <p>Automagic Panel Translator for GNOME Shell | Built with modern standards, zero compromises</p>
-            <div class="footer-links">
-                <a href="https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator">Source Code</a>
-                <a href="https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator/releases">Releases</a>
-                <a href="https://github.com/juan-de-costa-rica/gnome-automagic-panel-translator/blob/main/CHANGELOG.md">Changelog</a>
-            </div>
-        </div>
-    </footer>
 </body>
 </html>
