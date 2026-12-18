@@ -47,6 +47,22 @@ The extensions.gnome.org edition. Nothing is read or sent until you ask.
 - Settings `api-key` (the old dconf copy of the key), `auto-copy-to-primary` and `auto-copy-to-secondary`. Keys stored in dconf before 1.0 are no longer migrated: enter the key again.
 - `install.sh`, `package-flat.sh`, `validate-extension.sh` and `GEMINI.md`.
 
+### Plus edition 1.4.0 (Plus only, not in the standard edition)
+
+<!-- Plus-only block: keep it when merging core; core never edits it. -->
+
+First release of the Plus edition: the same translator as the standard edition, without the extra clicks that extensions.gnome.org rules require. Installed from GitHub only. Everything above is here too.
+
+#### Added in Plus
+- **Own identity:** uuid `automagic-panel-translator-plus@juan-de-costa-rica`, its own settings and its own shortcut name, so it can run next to the standard edition. Both read the same DeepL key in GNOME Keyring.
+- **Translate on open:** opening the popup reads the selection and translates at once. Reopening on the same selection reuses the shown result and sends nothing.
+- **Super+T** opens the popup and translates, by default.
+- **Auto-copy per direction:** into a secondary language on by default, into your main language off.
+- **Clipboard fallback:** when nothing is selected, optionally translate what you copied last. Off by default.
+- **Close after shortcut and copy:** optional, off by default.
+- **Language button** translates again at once, in one request, only when that changes the result.
+- `tools/migrate-settings-to-plus.sh` copies the standard edition's settings into Plus, with a backup and an undo command.
+
 ## [1.3.1] - 2026-12-18
 
 ### Fixed
