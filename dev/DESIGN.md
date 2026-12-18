@@ -35,10 +35,13 @@ check. So:
 | settings schema | `org.gnome.shell.extensions.automagic-panel-translator` | `org.gnome.shell.extensions.automagic-panel-translator-plus` |
 | gettext domain | `automagic-panel-translator` | `automagic-panel-translator-plus` |
 | keyring schema | `org.gnome.shell.extensions.automagic-panel-translator` | the same one, on purpose: one DeepL key serves both |
+| shortcut settings key | `translate-shortcut` | `plus-translate-shortcut` |
 
-Both can be installed at once without clashing (different panel item ids,
-different settings). Only one should be enabled; Plus shows a note in its
-prefs if the EGO edition is also enabled. (Optional, not required.)
+Both can be installed and enabled at once without clashing (different panel
+item ids, settings and keybinding names; proven in a headless GNOME 51.1
+shell, `dev/FACTS.md`). Two icons in the panel is clutter, so the docs still
+say to enable one. No prefs note about the other edition: the side-by-side
+run showed nothing breaks, so the note would solve no problem.
 
 ## Behaviour per edition
 
@@ -51,12 +54,12 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 
 | Behaviour | `main` (EGO) | `plus` |
 |---|---|---|
-| Open the popup | shows a button "Translate selected text"; reads nothing | reads the selection and translates at once |
-| Source of text | PRIMARY selection, read on the click | PRIMARY; optional fallback to CLIPBOARD when nothing is selected (setting, off by default) |
+| Open the popup | shows a button "Translate selected text"; reads nothing | reads the selection and translates at once; the same selection with the same settings reuses the shown result |
+| Source of text | PRIMARY selection, read on the click | PRIMARY; optional fallback to CLIPBOARD when nothing is selected (`clipboard-fallback`, off) |
 | Keyboard shortcut | off by default; the user sets one in prefs, whose label says it sends the selection to DeepL | Super+T by default |
-| Copy result | a "Copy to clipboard" button | same button, plus auto-copy toggles (to main language, to secondary language) |
-| Close after shortcut + copy | no | optional toggle, off by default |
-| Language cycle | changes the target only; the next Translate click uses it | translates again at once |
+| Copy result | a "Copy to clipboard" button | same button, plus `auto-copy-to-main` (off) and `auto-copy-to-secondary` (on) |
+| Close after shortcut + copy | no | `close-after-shortcut-copy`, off |
+| Language cycle | changes the target only; the next Translate click uses it | sends the shown main-language text again, in one request; sends nothing when the shown result is in the main language |
 | Quota display in prefs | on a "Check usage" button click | same |
 | Style notes | one optional note per language, sent as a DeepL custom instruction | same |
 | Long results | scroll inside a 300 px area | same |
@@ -104,6 +107,44 @@ GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
   the label's own minimum height; `St.Viewport` sizes scroll content by
   `MAX(min_height, visible height)`, so the content never grew past 300 px.
   `min-height` now sits on the scroll view. See `dev/FACTS.md`.
+
+## Decisions taken while building Plus (2026-12-18)
+
+Juan's old wishes were working ideas, kept only when they make "select
+text, get translation" faster and calmer.
+
+- **Translate on open: kept**, it is the point of Plus. Improved: reopening
+  the popup on the same selection, with the same languages, formality and
+  notes, shows the result again with no request. A second look costs no
+  quota and does not flash "Translating...". The shortcut and the Translate
+  button always send fresh.
+- **Auto-copy per direction: kept**, renamed. `auto-copy-to-primary`
+  became `auto-copy-to-main`: "primary" read like the PRIMARY selection,
+  which Plus never writes. Defaults follow Juan's settings: copy what he
+  writes (into a secondary language, ready to paste), not what he reads.
+- **Clipboard fallback: kept, off by default.** The clipboard can hold
+  something old or private, such as a password, that the user never meant
+  to send. Improved: clipboard text equal to the shown result counts as
+  nothing, so an auto-copied result is not translated back on the next open.
+- **Super+T: kept.** Free on bluefin (`dev/FACTS.md`).
+- **Close after shortcut + copy: kept, off by default.** It closes only when
+  the shortcut started the translation and auto-copy copied the result.
+  Errors and uncopied results keep the popup open, so a failure is never
+  hidden behind a closed popup.
+- **Language cycle resend: kept, narrowed.** It resends only when the shown
+  result went into a secondary language (the only case the secondary
+  language changes), in one request, since the text is known to be in the
+  main language.
+- **Own shortcut key name.** `Main.wm.addKeybinding` names are global in
+  the shell. Two extensions that bind the same name clash: the second add
+  fails, and removing one removes the other. Plus binds
+  `plus-translate-shortcut`.
+- **Plus defaults:** `available-languages` `'ES'` and `formality`
+  `'prefer_less'`, as Juan uses it.
+- **Merge-friendly layout.** The Plus prefs group lives in
+  `lib/plusPrefs.js` and its test in `tools/smoke-helper-plus/`, files that
+  `main` lacks, so merges from `main` touch few Plus lines. See
+  `dev/BRANCHES.md`.
 
 ## Supported GNOME versions
 

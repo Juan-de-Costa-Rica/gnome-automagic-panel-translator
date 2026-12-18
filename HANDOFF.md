@@ -29,8 +29,12 @@ Current state only; rewrite it, do not append. History lives in git.
   renders, nothing types into it); Juan's live session.
 - Juan's live session still runs 1.3.1 (`e1d5fa6`) until someone installs
   1.4.0 there and he logs out and in.
-- Next: Plus on branch `plus` (from this `main`), site, GitHub release, EGO
-  upload. See `dev/DESIGN.md`.
+- Branch `plus` (Forgejo) is Plus 1.4.0: `main` plus a stack of Plus-only
+  commits (`dev/BRANCHES.md`). Proven in a headless GNOME 51.1 shell alone
+  (41/41) and with the EGO edition enabled too (47/47). Not installed on
+  bluefin; Juan deploys it, then runs `tools/migrate-settings-to-plus.sh`
+  from `plus` to carry his settings over.
+- Next: Juan's Plus deploy, site, GitHub release, EGO upload.
 
 ## How to build and test
 
@@ -40,6 +44,8 @@ Current state only; rewrite it, do not append. History lives in git.
   `/tmp/apt-*` dir on bluefin, then run `tools/smoke-headless.sh ZIP`. It
   runs a throwaway headless shell with a private bus, keyring and fake
   DeepL; it never touches Juan's session, settings or keyring. Add
-  `--load-only` to check loading alone.
+  `--load-only` to check loading alone, `--with OTHER.zip` to enable a
+  second extension next to it. The uuid comes from the zip; a Plus zip uses
+  `tools/smoke-helper-plus/` (on `plus` only).
 - ESLint (`eslint.config.mjs`, GNOME rules) needs node_modules, which the
   box does not have.

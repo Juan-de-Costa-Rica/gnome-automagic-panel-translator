@@ -61,6 +61,22 @@ Add a line whenever a real run shows something new.
   call, so a test can wrap its `get_text` and `set_text` to count reads and
   writes.
 
+- 2026-12-18: bluefin binds `<Shift><Super>t` (a tiling extension's
+  `con-tabbed-layout-toggle`) and nothing on plain `<Super>t` (`dconf dump /`).
+- 2026-12-18: Plus and the EGO edition enabled together in a headless
+  GNOME 51.1 shell: both ACTIVE, two panel icons, each shortcut opens only
+  its own popup, the EGO popup still reads nothing on open, both read the
+  one keyring key, and Super+T still works after the EGO edition is
+  disabled (`tools/smoke-headless.sh PLUS.zip --with EGO.zip`, 47/47).
+- 2026-12-18: re-enabling an extension moves it to the end of the enable
+  order: after Plus was disabled and enabled again, disabling the EGO
+  edition also disabled and re-created Plus's indicator.
+- 2026-12-18: inside `dbus-run-session` with temp `HOME`,
+  `XDG_CONFIG_HOME` and `XDG_STATE_HOME`, `dconf load` writes only the temp
+  database; the real `~/.config/dconf/user` mtime did not change. gvfsd,
+  started on that bus, tried to mount in `/run/user/1000/gvfs` and got
+  "Permission denied" (harmless; set `XDG_RUNTIME_DIR` too next time).
+
 ## Chepe box
 
 - 2026-12-18: the box has no `zip` binary. Package with Python's zipfile or
