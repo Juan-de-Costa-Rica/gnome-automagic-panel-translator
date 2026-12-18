@@ -10,7 +10,8 @@
  * direction, a fresh result goes to the clipboard at once. With the
  * clipboard fallback on, an empty selection makes it read the clipboard.
  * With close-after-shortcut-copy on, a shortcut whose result was copied
- * closes the popup, so the user can paste at once.
+ * closes the popup, so the user can paste at once. Changing the secondary
+ * language sends the shown main-language text again, to the new language.
  * The indicator owns its keybinding, its DeepL client and its cancellable,
  * and destroy() releases all three.
  */
@@ -74,6 +75,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._translator = null;
         this._shownRequest = null;
         this._openingByShortcut = false;
+        this._shownMainText = null;
 
         this.add_child(new St.Icon({
             icon_name: 'accessories-character-map-symbolic',
@@ -267,7 +269,8 @@ class TranslatorIndicator extends PanelMenu.Button {
      * @param {string} text - text the user chose to send
      * @param {Gio.Cancellable} cancellable - from _renewCancellable()
      * @param {object} [options] - reuse: keep the shown result when the
-     *   same text and settings produced it; fromShortcut: the shortcut asked
+     *   same text and settings produced it; fromShortcut: the shortcut asked;
+     *   sourceIsMain: the text is known to be in the main language
      */
     async _translate(text, cancellable, options = {}) {
         const formality = this._settings.get_string('formality');
@@ -291,9 +294,9 @@ class TranslatorIndicator extends PanelMenu.Button {
             const requestOptions = target => ({formality, styleNote: styleNotes[target] ?? '', cancellable});
 
             const mainLanguage = this._mainLanguage();
-            let target = mainLanguage;
+            let target = options.sourceIsMain ? this._secondaryLanguage() : mainLanguage;
             let result = await translator.translate(text, null, target, requestOptions(target));
-            if (isSameLanguage(result.detectedSourceLang, mainLanguage)) {
+            if (!options.sourceIsMain && isSameLanguage(result.detectedSourceLang, mainLanguage)) {
                 target = this._secondaryLanguage();
                 result = await translator.translate(text, null, target, requestOptions(target));
             }
@@ -305,6 +308,7 @@ class TranslatorIndicator extends PanelMenu.Button {
             this._copyButton.label = _('Copy to clipboard');
             this._copyButton.visible = true;
             this._shownRequest = request;
+            this._shownMainText = target === mainLanguage ? null : text;
 
             const autoCopyKey = target === mainLanguage ? 'auto-copy-to-main' : 'auto-copy-to-secondary';
             if (this._settings.get_boolean(autoCopyKey)) {
@@ -359,6 +363,7 @@ class TranslatorIndicator extends PanelMenu.Button {
      */
     _showStatus(message) {
         this._shownRequest = null;
+        this._shownMainText = null;
         this._directionLabel.text = '';
         this._noteHint.visible = false;
         this._resultLabel.text = message;
@@ -400,8 +405,10 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Move to the next secondary language. Sends nothing: the next click on
-     * "Translate selected text" uses it.
+     * Move to the next secondary language. When the popup shows main-language
+     * text translated to a secondary language, send that text again to the
+     * new one, in a single request; a result in the main language does not
+     * depend on the secondary language, so nothing is sent then.
      */
     _cycleSecondaryLanguage() {
         const codes = this._secondaryLanguages();
@@ -409,5 +416,7 @@ class TranslatorIndicator extends PanelMenu.Button {
             return;
         const next = codes[(codes.indexOf(this._secondaryLanguage()) + 1) % codes.length];
         this._settings.set_string('last-used-language', next);
+        if (this._shownMainText)
+            this._translate(this._shownMainText, this._renewCancellable(), {sourceIsMain: true});
     }
 });
