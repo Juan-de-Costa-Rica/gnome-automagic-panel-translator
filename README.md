@@ -17,7 +17,7 @@ The extension picks the direction for you. Text in another language goes to your
 |---|---|---|
 | Status | **Available now**, GitHub zip | Coming to extensions.gnome.org (not approved yet). GitHub zip meanwhile |
 | ID | `automagic-panel-translator-plus@juan-de-costa-rica` | `automagic-panel-translator@juan-de-costa-rica` |
-| Release tags | `plus-v1.4.0` | `v1.4.0` |
+| Release tags | `plus-v1.4.1` | `v1.4.1` |
 | Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
 | Shortcut | Super+T | None until you set one |
 | Copy | "Copy to clipboard" button, plus auto-copy per direction (replaces the clipboard; secondary language on by default, main language off) | "Copy to clipboard" button |
@@ -30,7 +30,7 @@ Coming from the standard edition? The `plus` branch has `tools/migrate-settings-
 
 ## Style notes
 
-Each language can have one short note, up to 300 characters, for example "Costa Rican Spanish, casual but professional". The extension sends it to DeepL as custom instructions with every translation into that language. Set the notes in the **Style notes** group in preferences. If DeepL refuses a note, the extension translates again without it and says so.
+Each language can have one short note, up to 300 characters, for example "Costa Rican Spanish, casual but professional". The extension sends it to DeepL as custom instructions with every translation into that language. One more note, **All languages**, goes with every translation whatever the language, for a tone such as "casual, never stiff"; it is sent first. Set the notes in the **Style notes** group in preferences. If DeepL refuses a note, the extension translates again without it and says so.
 
 ## Install
 
@@ -40,11 +40,11 @@ You need GNOME Shell 48, 49, 50 or 51, and a DeepL API key (see below).
 
 **From a release zip (both editions are available now):** copy the block for your edition. Step 1 downloads and installs the zip. Log out and back in (Wayland) so GNOME Shell finds the new extension. Step 2 enables it and opens Preferences. Then paste your DeepL key in Preferences.
 
-Plus ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.0)):
+Plus ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.1)):
 
 ```bash
-curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
+curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.1/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip
+gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip
 ```
 
 Log out and back in (Wayland). Then copy this:
@@ -55,11 +55,11 @@ gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
 # paste your DeepL key in the window that opens
 ```
 
-Standard ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.0)):
+Standard ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.1)):
 
 ```bash
-curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.1/automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip
 ```
 
 Log out and back in (Wayland). Then copy this:
@@ -81,7 +81,7 @@ A key that ends in `:fx` uses the Free endpoint (`api-free.deepl.com`). Any othe
 ## Privacy
 
 - **Read:** the selected text (the primary selection), when you ask for a translation. Plus can also read the clipboard when nothing is selected, if you turn that on.
-- **Sent:** the text, the target language, the formality and the style note for that language to DeepL over HTTPS. The usage check in preferences asks DeepL for your character count when you click **Check usage**. Nothing else leaves your machine.
+- **Sent:** the text, the target language, the formality and your style notes (the one for all languages and the one for that language) to DeepL over HTTPS. The usage check in preferences asks DeepL for your character count when you click **Check usage**. Nothing else leaves your machine.
 - **Written:** the clipboard, when you click **Copy to clipboard** (Plus can also auto-copy). Settings go to dconf.
 - **Key:** stored in GNOME Keyring through libsecret. Never in dconf or in a file.
 - No analytics, no telemetry, no update checks.

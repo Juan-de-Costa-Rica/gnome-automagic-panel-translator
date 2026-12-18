@@ -259,7 +259,8 @@ class TranslatorIndicator extends PanelMenu.Button {
 
             const formality = this._settings.get_string('formality');
             const styleNotes = this._settings.get_value('style-notes').deepUnpack();
-            const options = target => ({formality, styleNote: styleNotes[target] ?? '', cancellable});
+            const allNote = this._settings.get_string('style-note-all').trim();
+            const options = target => ({formality, allNote, styleNote: styleNotes[target] ?? '', cancellable});
 
             const mainLanguage = this._mainLanguage();
             let target = mainLanguage;

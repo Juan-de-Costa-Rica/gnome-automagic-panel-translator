@@ -14,7 +14,8 @@ A sturdier 1.4.0 for people who install it fresh. What the extension reads and s
 - **Style notes:** when DeepL answers HTTP 400, the text is translated again without the note only if DeepL's message names the custom instructions. The popup then says what DeepL answered. Any other 400 shows DeepL's own message, for example "DeepL says: Bad request. Reason: Value for 'target_lang' not supported.", and is not retried.
 
 ### Added
-- The smoke test checks the panel icon and both 400 cases against the fake DeepL. It also types into Preferences with a virtual keyboard: it pastes a key and presses Enter, captures a shortcut, types a style note and presses Check usage, and checks the keyring, the settings and the fake DeepL.
+- **Style note for all languages:** a row at the top of the "Style notes" group (setting `style-note-all`, up to 300 characters). It is sent to DeepL as a custom instruction with every translation, before the note for the target language, so a tone such as "casual, never stiff" need not be typed per language. Empty notes are left out. When DeepL refuses the notes, the retry drops both.
+- The smoke test checks the panel icon and both 400 cases against the fake DeepL. It also types into Preferences with a virtual keyboard: it pastes a key and presses Enter, captures a shortcut, types a style note and presses Check usage, and checks the keyring, the settings and the fake DeepL. It also checks the request with only the all-languages note, with both notes and with neither, and types into the new row.
 - `tools/screenshot.sh` takes `APT_SHOT_SCHEME` to try the light and dark color schemes.
 
 ## [1.4.0] - 2026-12-18

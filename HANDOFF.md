@@ -22,7 +22,11 @@ Current state only; rewrite it, do not append. History lives in git.
   style notes per language, long results scroll, own panel icon
   `icons/automagic-translate-symbolic.svg`. A 400 drops the style note only
   when DeepL's message matches `/instruction/i`; the hint shows DeepL's words.
-- Proven in headless shells, 2026-12-18 (`tools/smoke-headless.sh`, 54 of 54
+- 1.4.1 also has a style note for all languages (`style-note-all`, first row
+  of the Style notes group); the request sends `custom_instructions:
+  [allNote, languageNote]`, empty ones left out, and a refusal drops both.
+  Never sent to the real DeepL with two instructions (`dev/FACTS.md`).
+- Proven in headless shells, 2026-12-18 (`tools/smoke-headless.sh`, 60 of 60
   checks): GNOME 51.1 on the bluefin host, 48.7, 49.10 and 50.6 in podman
   (`tools/smoke-versions.sh`). The checks include typing into Preferences
   with a virtual keyboard (paste a key and Enter, capture a shortcut, type a
@@ -34,7 +38,7 @@ Current state only; rewrite it, do not append. History lives in git.
 - Unproven on the real thing: a 400 that refuses a note for a language
   (never seen); the 1.4.1 icon and flow in Juan's live session; a light
   panel (the stock panel is dark).
-- Plus 1.4.0 (not 1.4.1) is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
+- Plus 1.4.0 (not 1.4.1; no all-languages note) is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
   `26112c07`, installed in `~/.local/share/gnome-shell/extensions`, settings
   migrated with `tools/migrate-settings-to-plus.sh` (Super+W, ES,
   prefer_less, auto-copy to secondary). Plus is enabled; the EGO uuid is

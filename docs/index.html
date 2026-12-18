@@ -240,7 +240,7 @@ footer p { margin: 0 auto; }
       </div>
       <div class="card">
         <h3>Style notes per language</h3>
-        <p>Add a short note for a language, such as &ldquo;Costa Rican Spanish, casual but professional&rdquo;. DeepL gets it with every translation into that language.</p>
+        <p>Add a short note for a language, such as &ldquo;Costa Rican Spanish, casual but professional&rdquo;. DeepL gets it with every translation into that language. One more note for all languages saves typing the same tone for each one.</p>
       </div>
     </div>
   </div>
@@ -292,8 +292,8 @@ footer p { margin: 0 auto; }
     <h3 id="plus">Plus edition (GitHub) <span class="badge">available now</span></h3>
     <p>COPY THIS. Step 1 downloads and installs the zip. Log out and back in. Step 2 enables it and opens Preferences.</p>
     <div class="code-block">
-<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip</code></pre>
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.1/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip
+gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip</code></pre>
     </div>
     <p>Now log out and back in (Wayland). Then COPY THIS:</p>
     <div class="code-block">
@@ -301,13 +301,13 @@ gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-r
 gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
-    <p>Plus does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.0">Plus release page</a> when a new release appears.</p>
+    <p>Plus does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.1">Plus release page</a> when a new release appears.</p>
 
     <h3 id="standard">Standard edition (GitHub) <span class="badge soon">coming to extensions.gnome.org</span></h3>
     <p>COPY THIS. Same steps. This edition is not on extensions.gnome.org yet, so take the zip from GitHub.</p>
     <div class="code-block">
-<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip</code></pre>
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.1/automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip</code></pre>
     </div>
     <p>Now log out and back in (Wayland). Then COPY THIS:</p>
     <div class="code-block">
@@ -315,7 +315,7 @@ gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v
 gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
-    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.0">v1.4.0</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
+    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.1">v1.4.1</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
   </section>
 
 <section id="how">
@@ -336,7 +336,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
     <p>DeepL detects the source language, so there is no mode to switch.</p>
 
     <h3>Style notes</h3>
-    <p>In preferences, the <strong>Style notes</strong> group has one row for your main language and one for each secondary language. Write up to 300 characters about how translations into that language should read, for example <em>Costa Rican Spanish, casual but professional</em>. The extension sends the note to DeepL as custom instructions with every translation into that language. Leave a row empty to use DeepL's default.</p>
+    <p>In preferences, the <strong>Style notes</strong> group has one row for your main language and one for each secondary language. Write up to 300 characters about how translations into that language should read, for example <em>Costa Rican Spanish, casual but professional</em>. The extension sends the note to DeepL as custom instructions with every translation into that language. The first row, <strong>All languages</strong>, holds a note for every translation, such as <em>casual, never stiff</em>; it is sent first, before the language's own note. Leave a row empty to use DeepL's default.</p>
     <p>If DeepL refuses the note for a language, the extension translates again without it and tells you. The translation does not fail because of the note.</p>
   </div>
 </section>
@@ -368,7 +368,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
       <div class="card">
         <h3>What it sends, and where</h3>
         <ul>
-          <li>The text, the target language, the formality and the style note for that language go to DeepL over HTTPS. DeepL also detects the source language, so the text has to go there.</li>
+          <li>The text, the target language, the formality and your style notes (for all languages and for that language) go to DeepL over HTTPS. DeepL also detects the source language, so the text has to go there.</li>
           <li>Your key goes in the request header. Check usage asks DeepL for your character count.</li>
           <li>Nothing goes anywhere else.</li>
         </ul>
