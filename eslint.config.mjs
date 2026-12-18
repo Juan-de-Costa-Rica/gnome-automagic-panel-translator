@@ -1,45 +1,48 @@
-import js from '@eslint/js';
+// SPDX-License-Identifier: GPL-2.0-or-later
+//
+// ESLint config: the rules GNOME uses for its own extensions
+// (gnome-shell-extensions tools/eslint.config.js, which builds on
+// eslint-config-gnome). To run it outside this repo's runtime files:
+//   npm install --no-save eslint eslint-config-gnome @eslint/config-helpers
+//   npx eslint .
 
-export default [
-    // Global ignores
+import {defineConfig} from '@eslint/config-helpers';
+import gnome from 'eslint-config-gnome';
+
+export default defineConfig([
     {
-        ignores: ['**/node_modules/', 'schemas/gschemas.compiled', '**/*.zip']
+        ignores: ['dist/', 'node_modules/', 'docs/'],
     },
-
-    // Main configuration
+    gnome.configs.recommended,
+    gnome.configs.jsdoc,
     {
-        ...js.configs.recommended,
-
-        languageOptions: {
-            ecmaVersion: 2021,
-            sourceType: 'module',
-
-            globals: {
-                // GJS globals
-                imports: 'readonly',
-                global: 'readonly',
-                log: 'readonly',
-                logError: 'readonly',
-                print: 'readonly',
-                printerr: 'readonly',
-                console: 'readonly',
-
-                // Web APIs available in GJS
-                TextEncoder: 'readonly',
-                TextDecoder: 'readonly',
-            }
-        },
-
         rules: {
-            'indent': ['error', 4],
-            'linebreak-style': ['error', 'unix'],
-            'quotes': ['error', 'single'],
-            'semi': ['error', 'always'],
-            'no-unused-vars': ['warn', {
-                'argsIgnorePattern': '^_'
+            camelcase: ['error', {
+                properties: 'never',
             }],
-            'no-console': 'off',
-            'prefer-const': 'warn'
-        }
-    }
-];
+            'consistent-return': 'error',
+            'eqeqeq': ['error', 'smart'],
+            'key-spacing': ['error', {
+                mode: 'minimum',
+                beforeColon: false,
+                afterColon: true,
+            }],
+            'prefer-arrow-callback': 'error',
+            'prefer-const': ['error', {
+                destructuring: 'all',
+            }],
+            'jsdoc/require-param-description': 'off',
+            'jsdoc/require-jsdoc': ['error', {
+                exemptEmptyFunctions: true,
+                publicOnly: {
+                    esm: true,
+                },
+            }],
+        },
+        languageOptions: {
+            globals: {
+                global: 'readonly',
+            },
+        },
+    },
+]);

@@ -1,0 +1,6 @@
+{
+  "uuid": "apt-smoke-helper@tools.invalid",
+  "name": "Automagic Panel Translator smoke helper",
+  "description": "Test tool, never shipped. Drives the translator popup in a throwaway headless shell for tools/smoke-headless.sh.",
+  "shell-version": ["48", "49", "50", "51"]
+}

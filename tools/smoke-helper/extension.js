@@ -1,0 +1,374 @@
+// SPDX-License-Identifier: GPL-2.0-or-later
+
+/**
+ * Test helper, never shipped: tools/package.sh leaves tools/ out.
+ *
+ * tools/smoke-headless.sh loads it next to the translator in a throwaway
+ * headless GNOME Shell. It drives the real popup the way a user would and
+ * records each check in APT_SMOKE_OUT (JSON). The API key goes through the
+ * real keyring code into the secret service the launcher started on the
+ * private bus. DeepL is faked by a Soup.Server on 127.0.0.1: the real
+ * DeepLTranslator sends its real requests there, so no text leaves the
+ * machine. It then waits for the
+ * preferences window the launcher opens, screenshots it, and writes
+ * APT_SMOKE_OUT.done.
+ */
+
+import Clutter from 'gi://Clutter';
+import Gio from 'gi://Gio';
+import GLib from 'gi://GLib';
+import Shell from 'gi://Shell';
+import Soup from 'gi://Soup';
+import St from 'gi://St';
+
+import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
+
+const UUID = 'automagic-panel-translator@juan-de-costa-rica';
+const LONG_TEXT = Array.from({length: 50}, (_, i) =>
+    `Línea ${i + 1}: un texto largo para probar que el resultado se desplaza.`).join('\n');
+
+/**
+ * @param {number} ms - delay
+ * @returns {Promise<void>}
+ */
+function wait(ms) {
+    return new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        resolve();
+        return GLib.SOURCE_REMOVE;
+    }));
+}
+
+/**
+ * @param {Clutter.Actor} actor - root of the search
+ * @param {Function} test - predicate on an actor
+ * @returns {Clutter.Actor|null} the first actor, depth first, that passes
+ */
+function find(actor, test) {
+    if (test(actor))
+        return actor;
+    for (const child of actor.get_children()) {
+        const hit = find(child, test);
+        if (hit)
+            return hit;
+    }
+    return null;
+}
+
+const byClass = cls => actor => (actor.style_class ?? '').split(' ').includes(cls);
+
+/**
+ * Drives the popup and records checks.
+ */
+export default class SmokeHelper extends Extension {
+    /**
+     * Start the run once the shell is up.
+     */
+    enable() {
+        this._out = GLib.getenv('APT_SMOKE_OUT');
+        // Disabling the translator makes the shell disable and re-enable
+        // every extension enabled after it, this helper included: run once.
+        if (GLib.file_test(`${this._out}.started`, GLib.FileTest.EXISTS))
+            return;
+        GLib.file_set_contents(`${this._out}.started`, 'ok');
+        this._checks = [];
+        this._run().catch(error => this._check('helper ran to the end', false, `${error}\n${error.stack}`))
+            .finally(() => this._finish());
+    }
+
+    /**
+     * Nothing to undo: the throwaway shell exits after the run.
+     */
+    disable() {
+    }
+
+    _check(name, pass, detail = '') {
+        this._checks.push({name, pass: Boolean(pass), detail: String(detail)});
+        console.log(`apt-smoke: ${pass ? 'PASS' : 'FAIL'} ${name} ${detail}`);
+    }
+
+    _finish() {
+        GLib.file_set_contents(this._out, JSON.stringify(this._checks, null, 1));
+        GLib.file_set_contents(`${this._out}.done`, 'ok');
+    }
+
+    async _waitFor(test, ms = 8000) {
+        for (let waited = 0; waited < ms; waited += 200) {
+            const value = test();
+            if (value)
+                return value;
+            await wait(200);
+        }
+        return test();
+    }
+
+    async _run() {
+        const indicator = await this._waitFor(() => Main.panel.statusArea[UUID]);
+        this._check('indicator in panel', indicator);
+        Main.overview.hide();
+        await wait(1000);
+        const ext = Main.extensionManager.lookup(UUID);
+        const settings = ext.stateObj.getSettings();
+        this._check('shortcut empty by default', settings.get_strv('translate-shortcut').length === 0,
+            JSON.stringify(settings.get_strv('translate-shortcut')));
+
+        const clipboard = St.Clipboard.get_default();
+        const reads = [];
+        const writes = [];
+        const realGet = clipboard.get_text.bind(clipboard);
+        const realSet = clipboard.set_text.bind(clipboard);
+        const select = text => realSet(St.ClipboardType.PRIMARY, text);
+        clipboard.get_text = (type, callback) => {
+            reads.push(type);
+            return realGet(type, callback);
+        };
+        clipboard.set_text = (type, text) => {
+            writes.push({type, text});
+            return realSet(type, text);
+        };
+
+        const box = indicator.menu.box;
+        const button = label => find(box, a => a instanceof St.Button && a.label === label);
+        const text = cls => find(box, byClass(cls))?.text;
+        const click = async (label, ms = 1500) => {
+            button(label).emit('clicked', 1);
+            await wait(ms);
+        };
+
+        select('Hola mundo, ¿cómo estás?');
+        indicator.menu.open();
+        await wait(800);
+        this._check('menu open and on screen', indicator.menu.isOpen && box.mapped);
+        this._check('opening the menu reads nothing', reads.length === 0, `reads=${reads.length}`);
+        this._check('opening the menu writes nothing', writes.length === 0, `writes=${writes.length}`);
+        this._check('translate button labelled', button('Translate selected text'));
+        this._check('hint names selection and DeepL',
+            text('automagic-hint-label') === 'Reads your text selection (the primary clipboard) and sends it to DeepL.');
+        this._check('no copy button before a result', !button('Copy to clipboard')?.visible);
+
+        // The private bus has a fresh, empty secret service.
+        await click('Translate selected text', 3000);
+        this._check('click reads the primary selection once',
+            reads.length === 1 && reads[0] === St.ClipboardType.PRIMARY, JSON.stringify(reads));
+        this._check('no key: asks for one', text('automagic-result-label') === 'Set your DeepL API key in Preferences.',
+            text('automagic-result-label'));
+
+        const keyring = await import(`file://${ext.path}/lib/keyring.js`);
+        await keyring.storeApiKey('fake-key:fx');
+        this._check('keyring: stored key reads back', await keyring.lookupApiKey(null) === 'fake-key:fx');
+        await keyring.clearApiKey();
+        this._check('keyring: cleared key reads empty', await keyring.lookupApiKey(null) === '');
+        await keyring.storeApiKey('fake-key:fx');
+
+        const payloads = [];
+        const server = this._startFakeDeepL(payloads);
+        const port = server.get_uris()[0].get_port();
+        const {DeepLTranslator} = await import(`file://${ext.path}/lib/translator.js`);
+        const realRequest = DeepLTranslator.prototype._request;
+        const endpoints = new Set();
+        DeepLTranslator.prototype._request = function (...args) {
+            if (!this._baseUrl.startsWith('http://127.0.0.1'))
+                endpoints.add(this._baseUrl);
+            this._baseUrl = `http://127.0.0.1:${port}/v2`;
+            return realRequest.apply(this, args);
+        };
+
+        settings.set_string('main-language', 'EN');
+        settings.set_string('available-languages', 'ES,FR');
+        settings.set_string('last-used-language', 'ES');
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', {
+            ES: 'Costa Rican Spanish, casual but professional',
+            FR: 'note FR',
+        }));
+        await wait(300);
+        this._check('language button shows Spanish', button('Secondary language: Spanish'));
+
+        await click('Translate selected text');
+        this._check('foreign text: one request to main language, no note',
+            payloads.length === 1 && payloads[0].target_lang === 'EN' && !payloads[0].custom_instructions,
+            JSON.stringify(payloads));
+        this._check('direction Spanish → English', text('automagic-direction-label') === 'Spanish → English',
+            text('automagic-direction-label'));
+        this._check('source preview shows sent text', text('automagic-source-text') === 'Hola mundo, ¿cómo estás?');
+        this._check('copy button shown after result', button('Copy to clipboard')?.visible);
+        this._check('no clipboard write without a Copy click', writes.length === 0, JSON.stringify(writes));
+
+        select('Hello there, friend');
+        payloads.length = 0;
+        await click('Translate selected text');
+        this._check('main-language text: second request to secondary with style note',
+            payloads.length === 2 && payloads[1].target_lang === 'ES' &&
+            payloads[1].custom_instructions?.[0] === 'Costa Rican Spanish, casual but professional',
+            JSON.stringify(payloads));
+        this._check('direction English → Spanish', text('automagic-direction-label') === 'English → Spanish',
+            text('automagic-direction-label'));
+        this._check('result shown', text('automagic-result-label') === '[ES] Hello there, friend',
+            text('automagic-result-label'));
+
+        const readsBefore = reads.length;
+        payloads.length = 0;
+        await click('Secondary language: Spanish');
+        this._check('cycle resends the same text, reads no new selection',
+            reads.length === readsBefore && payloads.some(p => p.target_lang === 'FR'),
+            `reads=${reads.length - readsBefore} ${JSON.stringify(payloads)}`);
+        this._check('400 with note: retried without note',
+            payloads.length === 3 && payloads[1].custom_instructions?.[0] === 'note FR' && !payloads[2].custom_instructions,
+            JSON.stringify(payloads));
+        const hint = find(box, byClass('automagic-note-hint'));
+        this._check('note-not-supported hint shown', hint.visible &&
+            hint.text === 'Style note not supported for French; translated without it.', hint.text);
+        this._check('result in French', text('automagic-result-label') === '[FR] Hello there, friend');
+
+        await click('Copy to clipboard', 500);
+        this._check('Copy click writes the result to CLIPBOARD once',
+            writes.length === 1 && writes[0].type === St.ClipboardType.CLIPBOARD &&
+            writes[0].text === '[FR] Hello there, friend', JSON.stringify(writes));
+        this._check('copy button says Copied', button('Copied'));
+
+        select(LONG_TEXT.repeat(2));
+        await click('Translate selected text');
+        this._check('text over 5000 characters: error, nothing sent',
+            /Text too long/.test(text('automagic-result-label')) && payloads.length === 3, text('automagic-result-label'));
+
+        select(LONG_TEXT);
+        await click('Translate selected text', 2500);
+        const scroll = find(box, byClass('automagic-scroll-view'));
+        const label = find(box, byClass('automagic-result-label'));
+        const adjustment = scroll.get_child().vadjustment;
+        const scale = St.ThemeContext.get_for_stage(global.stage).scale_factor;
+        this._check('long result: scroll view capped at 300px',
+            scroll.height > 0 && scroll.height <= 300 * scale + 1, `height=${scroll.height} scale=${scale}`);
+        this._check('long result: content taller than view, so it scrolls',
+            adjustment.upper > adjustment.page_size + 1,
+            `upper=${adjustment.upper} page=${adjustment.page_size} box=${scroll.get_child().height} ` +
+            `boxPref=${scroll.get_child().get_preferred_height(scroll.get_child().width)} label=${label.height} ` +
+            `labelPref=${label.get_preferred_height(label.width)} textPref=${label.clutter_text.get_preferred_height(label.clutter_text.width)} ` +
+            `scrollPref=${scroll.get_preferred_height(scroll.width)} widths=${scroll.width},${label.width}`);
+        this._check('long result: full text, not ellipsized',
+            label.text === LONG_TEXT && !label.clutter_text.get_layout().is_ellipsized());
+        const [, menuY] = indicator.menu.actor.get_transformed_position();
+        const [, menuH] = indicator.menu.actor.get_transformed_size();
+        this._check('popup fits on the screen', menuY + menuH <= global.stage.height,
+            `bottom=${menuY + menuH} stage=${global.stage.height}`);
+        adjustment.value = adjustment.upper / 2;
+        await wait(500);
+        await this._screenshot(`${this._out}.popup.png`, indicator.menu.actor);
+
+        indicator.menu.close();
+        await wait(400);
+        Main.extensionManager.disableExtension(UUID);
+        await wait(800);
+        this._check('disable removes the indicator', !Main.panel.statusArea[UUID]);
+        settings.set_strv('translate-shortcut', ['<Super>y']);
+        Main.extensionManager.enableExtension(UUID);
+        const again = await this._waitFor(() => Main.panel.statusArea[UUID], 4000);
+        this._check('enable again with a shortcut set', again);
+
+        select('Hola otra vez');
+        payloads.length = 0;
+        const keyboard = global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
+        const press = (keyval, state) => keyboard.notify_keyval(GLib.get_monotonic_time(), keyval, state);
+        press(Clutter.KEY_Super_L, Clutter.KeyState.PRESSED);
+        press(Clutter.KEY_y, Clutter.KeyState.PRESSED);
+        press(Clutter.KEY_y, Clutter.KeyState.RELEASED);
+        press(Clutter.KEY_Super_L, Clutter.KeyState.RELEASED);
+        await wait(2000);
+        this._check('user-set shortcut opens the popup and translates the selection',
+            again.menu.isOpen && payloads.some(p => p.text[0] === 'Hola otra vez'),
+            `open=${again.menu.isOpen} ${JSON.stringify(payloads)}`);
+        again.menu.close();
+        await wait(400);
+
+        // The user's real flow: change the shortcut in Preferences while the extension runs.
+        settings.set_strv('translate-shortcut', ['<Super>u']);
+        await wait(500);
+        select('Hola por tercera vez');
+        payloads.length = 0;
+        press(Clutter.KEY_Super_L, Clutter.KeyState.PRESSED);
+        press(Clutter.KEY_u, Clutter.KeyState.PRESSED);
+        press(Clutter.KEY_u, Clutter.KeyState.RELEASED);
+        press(Clutter.KEY_Super_L, Clutter.KeyState.RELEASED);
+        await wait(2000);
+        this._check('shortcut changed while enabled takes effect',
+            again.menu.isOpen && payloads.some(p => p.text[0] === 'Hola por tercera vez'),
+            `open=${again.menu.isOpen} ${JSON.stringify(payloads)}`);
+        again.menu.close();
+        await wait(400);
+        Main.extensionManager.disableExtension(UUID);
+        await wait(500);
+        Main.extensionManager.enableExtension(UUID);
+        await wait(500);
+        settings.set_strv('translate-shortcut', []);
+
+        this._check('Free key used the Free endpoint, with header auth',
+            [...endpoints].every(url => url === 'https://api-free.deepl.com/v2') &&
+            payloads.every(p => p.auth === 'DeepL-Auth-Key fake-key:fx'), [...endpoints].join(' '));
+        DeepLTranslator.prototype._request = realRequest;
+        server.disconnect();
+        clipboard.get_text = realGet;
+        clipboard.set_text = realSet;
+        GLib.file_set_contents(`${this._out}.ui-done`, 'ok');
+
+        const prefsWindow = await this._waitFor(() => global.display.list_all_windows()
+            .find(w => w.get_wm_class()?.includes('Extensions') || w.get_title()?.includes('Automagic')), 20000);
+        this._check('preferences window opened', prefsWindow,
+            prefsWindow ? `${prefsWindow.get_wm_class()} "${prefsWindow.get_title()}"` : 'none');
+        if (prefsWindow) {
+            await wait(2500);
+            await this._screenshot(`${this._out}.prefs.png`, null);
+        }
+    }
+
+    /**
+     * Serve a fake DeepL /v2/translate on 127.0.0.1. It records each JSON
+     * body with its Authorization header, answers 400 to a French request
+     * with a style note, and echoes long text unchanged.
+     *
+     * @param {object[]} payloads - receives each request body
+     * @returns {Soup.Server}
+     */
+    _startFakeDeepL(payloads) {
+        const server = new Soup.Server();
+        const encoder = new TextEncoder();
+        server.add_handler('/v2/translate', (_server, msg) => {
+            const payload = JSON.parse(new TextDecoder().decode(msg.get_request_body().flatten().get_data()));
+            payload.auth = msg.get_request_headers().get_one('Authorization');
+            payloads.push(payload);
+            if (payload.custom_instructions && payload.target_lang === 'FR') {
+                msg.set_status(400, null);
+                return;
+            }
+            const source = payload.text[0];
+            const out = source === LONG_TEXT ? LONG_TEXT : `[${payload.target_lang}] ${source}`;
+            const body = {translations: [{text: out, detected_source_language: source.startsWith('Hello') ? 'EN' : 'ES'}]};
+            msg.set_status(200, null);
+            msg.set_response('application/json', Soup.MemoryUse.COPY, encoder.encode(JSON.stringify(body)));
+        });
+        server.listen_local(0, Soup.ServerListenOptions.IPV4_ONLY);
+        return server;
+    }
+
+    async _screenshot(path, actor) {
+        const shot = new Shell.Screenshot();
+        const stream = Gio.File.new_for_path(path).replace(null, false, Gio.FileCreateFlags.NONE, null);
+        await new Promise((resolve, reject) => {
+            const done = (_shot, result) => {
+                try {
+                    resolve(actor ? shot.screenshot_area_finish(result) : shot.screenshot_finish(result));
+                } catch (error) {
+                    reject(error);
+                }
+            };
+            if (actor) {
+                const [x, y] = actor.get_transformed_position();
+                const [w, h] = actor.get_transformed_size();
+                shot.screenshot_area(Math.max(0, x - 16), 0, w + 32, y + h + 16, stream, done);
+            } else {
+                shot.screenshot(false, stream, done);
+            }
+        });
+        stream.close(null);
+        this._check(`screenshot ${path.split('/').pop()}`, true);
+    }
+}
