@@ -20,6 +20,7 @@ import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Ex
 import {clearApiKey, lookupApiKey, storeApiKey} from './lib/keyring.js';
 import {LANGUAGE_NAMES, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator, MAX_STYLE_NOTE_LENGTH} from './lib/translator.js';
+import {buildPlusGroup} from './lib/plusPrefs.js';
 
 // Keybinding names are global in the shell; a name of its own lets Plus run next to the EGO edition.
 const SHORTCUT_KEY = 'plus-translate-shortcut';
@@ -58,6 +59,7 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         page.add(buildLanguageGroup(settings));
         page.add(buildStyleNotesGroup(window, settings));
         page.add(buildShortcutGroup(settings));
+        page.add(buildPlusGroup(settings));
         page.add(buildUsageGroup(cancellable));
         window.add(page);
     }

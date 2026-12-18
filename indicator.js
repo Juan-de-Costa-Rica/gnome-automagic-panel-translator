@@ -6,7 +6,8 @@
  * Plus edition: opening the popup reads the text selection and sends it to
  * DeepL at once, as do the shortcut and the "Translate selected text"
  * button. Reopening it on the same selection, with the same settings, shows
- * the result again without a new request.
+ * the result again without a new request. With auto-copy on for the
+ * direction, a fresh result goes to the clipboard at once.
  * The indicator owns its keybinding, its DeepL client and its cancellable,
  * and destroy() releases all three.
  */
@@ -294,6 +295,12 @@ class TranslatorIndicator extends PanelMenu.Button {
             this._copyButton.label = _('Copy to clipboard');
             this._copyButton.visible = true;
             this._shownRequest = request;
+
+            const autoCopyKey = target === mainLanguage ? 'auto-copy-to-main' : 'auto-copy-to-secondary';
+            if (this._settings.get_boolean(autoCopyKey)) {
+                St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, result.text);
+                this._copyButton.label = _('Copied');
+            }
         } catch (error) {
             // A cancelled request may fail in other ways too, such as a client replaced after a key change.
             if (cancellable.is_cancelled())

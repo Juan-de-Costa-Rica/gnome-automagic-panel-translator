@@ -43,5 +43,17 @@
       <description>Reads the current text selection and sends it to DeepL. Empty by default: the user sets it in Preferences.</description>
     </key>
 
+    <key name="auto-copy-to-main" type="b">
+      <default>false</default>
+      <summary>Copy translations into the main language</summary>
+      <description>Write the result to the clipboard at once when foreign text was translated into the main language.</description>
+    </key>
+
+    <key name="auto-copy-to-secondary" type="b">
+      <default>true</default>
+      <summary>Copy translations into a secondary language</summary>
+      <description>Write the result to the clipboard at once when main-language text was translated into a secondary language.</description>
+    </key>
+
   </schema>
 </schemalist>
