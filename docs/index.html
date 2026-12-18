@@ -177,7 +177,7 @@ footer p { margin: 0 auto; }
           <div class="stat"><span class="stat-number">1 click</span><span class="stat-label">from selection to result</span></div>
         </div>
 
-        <a href="#install" class="cta-primary">Get Plus now</a>
+        <a href="#plus" class="cta-primary">Get Plus now</a>
         <a href="#editions" class="cta-secondary">Compare the editions</a>
       </div>
 
@@ -258,32 +258,32 @@ footer p { margin: 0 auto; }
     <h2>Installation</h2>
     <p>Takes about two minutes. You need GNOME Shell 48 to 51 and a <a href="#deepl">DeepL API key</a>. GNOME Shell must restart to see a new extension: on Wayland, log out and back in.</p>
 
-    <h3>Plus edition (GitHub) <span class="badge">available now</span></h3>
-    <p>Download <code>automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip</code> from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases">releases page</a> (tags that start with <code>plus-v</code>).</p>
+    <h3 id="plus">Plus edition (GitHub) <span class="badge">available now</span></h3>
+    <p>COPY THIS. It downloads the release zip, installs it, enables it and opens Preferences. Log out and back in between the install and the enable.</p>
     <div class="code-block">
-<pre><code>gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
+gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
 
-# log out and back in, then:
-gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica</code></pre>
+# log out and back in (Wayland), then:
+gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
+gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
+# paste your DeepL key in the window that opens</code></pre>
     </div>
-    <p>Plus does not update itself. Download a new zip when a new release appears.</p>
+    <p>Plus does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.0">Plus release page</a> when a new release appears.</p>
 
-    <h3>Standard edition</h3>
-    <p>The extensions.gnome.org listing is <a href="https://extensions.gnome.org/extension/8709/automagic-panel-translator/">extensions.gnome.org/extension/8709</a>. It is not approved yet, so there is nothing to download there. Take the zip from the same releases page (tags that start with <code>v</code>):</p>
+    <h3 id="standard">Standard edition (GitHub) <span class="badge soon">coming to extensions.gnome.org</span></h3>
+    <p>COPY THIS. Same steps. This edition is not on extensions.gnome.org yet, so take the zip from GitHub.</p>
     <div class="code-block">
-<pre><code>gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
 
-# log out and back in, then:
-gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pre>
+# log out and back in (Wayland), then:
+gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
+gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
+# paste your DeepL key in the window that opens</code></pre>
     </div>
-
-    <h3>Open the preferences</h3>
-    <div class="code-block">
-<pre><code>gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica</code></pre>
-    </div>
-    <p>For the standard edition, drop <code>-plus</code> from the ID. The gear in the popup opens the same page.</p>
-  </div>
-</section>
+    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.0">v1.4.0</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
+  </section>
 
 <section id="how">
   <div class="container">
@@ -368,7 +368,7 @@ gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pr
     <details><summary>Can I run both editions?</summary><p>Yes. They do not clash: each has its own settings and shortcut, and they share one DeepL key. You would get two panel icons, so most people enable one.</p></details>
     <details><summary>Why did the extension stop working after a GNOME update?</summary><p>Each GNOME release can change shell internals. Version 1.3.1 fixed the load error on GNOME 51. Open an issue with your GNOME version if it breaks again.</p></details>
     <details><summary>Does it run on X11?</summary><p>The code does not depend on the display server, but it has been tested on Wayland only. If it fails on X11, open an issue.</p></details>
-    <details><summary>How do I remove it?</summary><p><code>gnome-extensions uninstall automagic-panel-translator-plus@juan-de-costa-rica</code> (or the standard ID). Delete the entry named &ldquo;Translation API Key&rdquo; in Passwords and Keys if you also want the stored key gone.</p></details>
+    <details><summary>How do I remove it?</summary><p><code>gnome-extensions uninstall automagic-panel-translator-plus@juan-de-costa-rica</code> (or the standard ID). Delete the entry labelled Delete the entry named &ldquo;Translation API Key&rdquo; in Passwords and Keysldquo;DeepL API key (Automagic Panel Translator)Delete the entry named &ldquo;Translation API Key&rdquo; in Passwords and Keysrdquo; in Passwords and Keys if you also want the stored key gone.</p></details>
   </div>
 </section>
 
@@ -401,7 +401,7 @@ gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pr
       <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator">Source</a>
       <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases">Releases</a>
       <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/blob/main/CHANGELOG.md">Changelog</a>
-      <a href="https://extensions.gnome.org/extension/8709/automagic-panel-translator/">extensions.gnome.org (not approved yet)</a>
+      <span>extensions.gnome.org (coming, not approved yet)</span>
     </div>
   </div>
 </footer>

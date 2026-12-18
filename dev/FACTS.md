@@ -162,3 +162,22 @@ extension zip is the 1.4.0 build from `79fb267`.
 - Header auth `Authorization: DeepL-Auth-Key KEY` is required (query-string
   auth stopped working in 2025-11; commit `d4954ae`).
 - Free keys end in `:fx` and use api-free.deepl.com.
+
+## Site, screenshots and lint (2026-12-18)
+
+- 2026-12-18: `tools/screenshot.sh` ran on bluefin (GNOME Shell 51.1) in a
+  throwaway headless shell. `Shell.Screenshot.screenshot_area` writes a PNG to
+  a `Gio.FileOutputStream` after `Gio._promisify` on `screenshot` and
+  `screenshot_area`. The popup hides the source line and the Copy button until
+  a translation ran, so the helper sets `visible` on them. Output:
+  `docs/popup.png`, 522x378.
+- 2026-12-18: `eslint-config-gnome` is not on npm. GNOME pins it at
+  `git+https://gitlab.gnome.org/World/javascript/eslint-config-gnome.git#c479d059e8d9ea99c3b53c2ea43abf7fdb05eb51`
+  (gnome-shell-extensions `tools/package.json`). It works with eslint 9.39.5
+  and `@eslint/config-helpers` 0.7.0. With eslint 10, npm prunes it.
+- 2026-12-18: the keyring item label is "DeepL API key (Automagic Panel
+  Translator)" (`lib/keyring.js`), not "Translation API Key" as the first
+  site and SECURITY.md draft said.
+- 2026-12-18: headless Chromium on the box (`chromium --headless=new
+  --screenshot`) renders `docs/index.html`. A host with no CJK font shows a
+  box for CJK glyphs, so the site uses none.
