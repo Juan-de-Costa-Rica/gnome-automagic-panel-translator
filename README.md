@@ -38,15 +38,18 @@ You need GNOME Shell 48, 49, 50 or 51, and a DeepL API key (see below).
 
 **From GNOME Extensions:** the standard edition is coming; no version is approved yet. Use a release zip until it is.
 
-**From a release zip (both editions are available now):** copy the block for your edition. It downloads the zip from its release page, installs it, enables it and opens Preferences. Log out and back in (Wayland) between the install and the enable, so GNOME Shell finds the new extension. Then paste your DeepL key in Preferences.
+**From a release zip (both editions are available now):** copy the block for your edition. Step 1 downloads and installs the zip. Log out and back in (Wayland) so GNOME Shell finds the new extension. Step 2 enables it and opens Preferences. Then paste your DeepL key in Preferences.
 
 Plus ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.0)):
 
 ```bash
 curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
 gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
+```
 
-# log out and back in (Wayland), then:
+Log out and back in (Wayland). Then copy this:
+
+```bash
 gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
 gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
 # paste your DeepL key in the window that opens
@@ -57,8 +60,11 @@ Standard ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-p
 ```bash
 curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
 gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
+```
 
-# log out and back in (Wayland), then:
+Log out and back in (Wayland). Then copy this:
+
+```bash
 gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
 gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
 # paste your DeepL key in the window that opens

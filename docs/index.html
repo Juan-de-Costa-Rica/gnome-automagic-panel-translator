@@ -259,13 +259,14 @@ footer p { margin: 0 auto; }
     <p>Takes about two minutes. You need GNOME Shell 48 to 51 and a <a href="#deepl">DeepL API key</a>. GNOME Shell must restart to see a new extension: on Wayland, log out and back in.</p>
 
     <h3 id="plus">Plus edition (GitHub) <span class="badge">available now</span></h3>
-    <p>COPY THIS. It downloads the release zip, installs it, enables it and opens Preferences. Log out and back in between the install and the enable.</p>
+    <p>COPY THIS. Step 1 downloads and installs the zip. Log out and back in. Step 2 enables it and opens Preferences.</p>
     <div class="code-block">
 <pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
-
-# log out and back in (Wayland), then:
-gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
+gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip</code></pre>
+    </div>
+    <p>Now log out and back in (Wayland). Then COPY THIS:</p>
+    <div class="code-block">
+<pre><code>gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
 gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
@@ -275,10 +276,11 @@ gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
     <p>COPY THIS. Same steps. This edition is not on extensions.gnome.org yet, so take the zip from GitHub.</p>
     <div class="code-block">
 <pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
-
-# log out and back in (Wayland), then:
-gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip</code></pre>
+    </div>
+    <p>Now log out and back in (Wayland). Then COPY THIS:</p>
+    <div class="code-block">
+<pre><code>gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
 gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
