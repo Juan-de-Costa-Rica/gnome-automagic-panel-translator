@@ -5,8 +5,10 @@
  *
  * It saves the DeepL API key in GNOME Keyring, edits the language,
  * formality and shortcut settings, and checks DeepL usage. It contacts
- * DeepL only when the user clicks "Check usage". The API group says that
- * this edition sends the selection as soon as the menu opens.
+ * DeepL only when the user clicks "Check usage", and opens a link only when
+ * the user clicks its row. Two pages: General, and Style notes. The Plus
+ * group says that this edition sends the selection as soon as the menu
+ * opens.
  */
 
 import Adw from 'gi://Adw';
@@ -18,15 +20,16 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {clearApiKey, lookupApiKey, storeApiKey} from './lib/keyring.js';
+import {buildPlusGroup} from './lib/plusPrefs.js';
 import {LANGUAGE_NAMES, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator, MAX_STYLE_NOTE_LENGTH} from './lib/translator.js';
-import {buildPlusGroup} from './lib/plusPrefs.js';
 
 // Keybinding names are global in the shell; a name of its own lets Plus run next to the EGO edition.
 const SHORTCUT_KEY = 'plus-translate-shortcut';
 const SECONDARY_SLOTS = 3;
 const FORMALITY_VALUES = ['default', 'prefer_more', 'prefer_less'];
 const COMMAND_MODIFIERS = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK;
+const WEBSITE = 'https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/';
 
 /**
  * @param {Error} error - any error
@@ -41,7 +44,7 @@ function isCancelled(error) {
  */
 export default class AutomagicPanelTranslatorPreferences extends ExtensionPreferences {
     /**
-     * Fill the window with one page of settings.
+     * Fill the window with two pages: General, and Style notes.
      *
      * @param {Adw.PreferencesWindow} window - the window to fill
      */
@@ -54,14 +57,24 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
             return false;
         });
 
-        const page = new Adw.PreferencesPage();
+        const page = new Adw.PreferencesPage({
+            title: _('General'),
+            icon_name: 'preferences-system-symbolic',
+        });
         page.add(buildApiGroup(window, cancellable));
         page.add(buildLanguageGroup(settings));
-        page.add(buildStyleNotesGroup(window, settings));
         page.add(buildShortcutGroup(settings));
         page.add(buildPlusGroup(settings));
         page.add(buildUsageGroup(cancellable));
+        page.add(buildAboutGroup(window, this.metadata));
         window.add(page);
+
+        const notesPage = new Adw.PreferencesPage({
+            title: _('Style notes'),
+            icon_name: 'document-edit-symbolic',
+        });
+        notesPage.add(buildStyleNotesGroup(window, settings));
+        window.add(notesPage);
     }
 }
 
@@ -76,7 +89,6 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 function buildApiGroup(window, cancellable) {
     const group = new Adw.PreferencesGroup({
         title: _('DeepL API'),
-        description: _('This edition reads your text selection and sends it to DeepL as soon as you open the menu or press the shortcut.'),
     });
 
     const keyRow = new Adw.PasswordEntryRow({
@@ -176,7 +188,7 @@ function buildLanguageGroup(settings) {
 
     const formalityRow = new Adw.ComboRow({
         title: _('Formality'),
-        subtitle: _('For languages with formal and informal forms, such as Spanish or German'),
+        subtitle: _('For languages with formal and informal forms'),
         model: Gtk.StringList.new([_('Automatic'), _('Formal'), _('Informal')]),
     });
     formalityRow.selected = Math.max(0, FORMALITY_VALUES.indexOf(settings.get_string('formality')));
@@ -197,8 +209,8 @@ function buildLanguageGroup(settings) {
 function buildStyleNotesGroup(window, settings) {
     const group = new Adw.PreferencesGroup({
         title: _('Style notes'),
-        description: _('Optional. Tell DeepL how to write each language, for example “Costa Rican Spanish, casual but professional”. ' +
-            'Up to %d characters each. A language’s note is sent with every translation into that language, after the note for all languages.').format(MAX_STYLE_NOTE_LENGTH),
+        description: _('Optional. Tell DeepL how to write, for example “Costa Rican Spanish, casual but professional”. ' +
+            'Up to %d characters each; a language’s note follows the note for all languages.').format(MAX_STYLE_NOTE_LENGTH),
     });
     group.add(buildNoteRow(_('All languages'), settings.get_string('style-note-all'),
         note => settings.set_string('style-note-all', note)));
@@ -291,8 +303,8 @@ function buildNoteRow(title, text, save) {
 function buildShortcutGroup(settings) {
     const group = new Adw.PreferencesGroup({title: _('Keyboard shortcut')});
     const row = new Adw.ActionRow({
-        title: _('Translate selection shortcut'),
-        subtitle: _('Opens the menu, reads the selected text and sends it to DeepL. Super+T by default.'),
+        title: _('Translate shortcut'),
+        subtitle: _('Opens the menu and translates your selection.'),
     });
 
     const label = new Gtk.ShortcutLabel({
@@ -302,11 +314,14 @@ function buildShortcutGroup(settings) {
     const setButton = new Gtk.Button({
         child: label,
         valign: Gtk.Align.CENTER,
+        css_classes: ['flat'],
         tooltip_text: _('Click, then press the new shortcut'),
     });
     const clearButton = new Gtk.Button({
-        label: _('Clear'),
+        icon_name: 'edit-clear-symbolic',
         valign: Gtk.Align.CENTER,
+        css_classes: ['flat'],
+        tooltip_text: _('Clear shortcut'),
     });
 
     let capturing = false;
@@ -378,21 +393,66 @@ function buildUsageGroup(cancellable) {
         label: _('Check usage'),
         valign: Gtk.Align.CENTER,
     });
-    button.connect('clicked', () => checkUsage(row, button, cancellable));
+    // Not insensitive while a check runs: GTK drops the keyboard focus from a focused button made insensitive.
+    let checking = false;
+    button.connect('clicked', async () => {
+        if (checking)
+            return;
+        checking = true;
+        await checkUsage(row, cancellable);
+        checking = false;
+    });
     row.add_suffix(button);
     group.add(row);
     return group;
 }
 
 /**
- * Ask DeepL for the key's usage and show it in the row's subtitle.
+ * Build the About group: the version, and rows that open the website, the
+ * source code and the issue tracker in the browser when clicked.
+ *
+ * @param {Adw.PreferencesWindow} window - shows a toast when a link fails
+ * @param {object} metadata - the extension's metadata.json
+ * @returns {Adw.PreferencesGroup}
+ */
+function buildAboutGroup(window, metadata) {
+    const group = new Adw.PreferencesGroup({title: _('About')});
+    const versionRow = new Adw.ActionRow({title: _('Version')});
+    versionRow.add_suffix(new Gtk.Label({
+        label: metadata['version-name'] ?? String(metadata.version ?? ''),
+        css_classes: ['dim-label'],
+        valign: Gtk.Align.CENTER,
+    }));
+    group.add(versionRow);
+
+    const links = [
+        [_('Website'), WEBSITE],
+        [_('Source code'), metadata.url],
+        [_('Report a problem'), `${metadata.url}/issues`],
+    ];
+    for (const [title, uri] of links) {
+        const row = new Adw.ActionRow({title, activatable: true, tooltip_text: uri});
+        row.add_suffix(new Gtk.Image({icon_name: 'adw-external-link-symbolic'}));
+        row.connect('activated', () => {
+            try {
+                Gio.AppInfo.launch_default_for_uri(uri, null);
+            } catch (error) {
+                window.add_toast(new Adw.Toast({title: _('Could not open the link: %s').format(error.message)}));
+            }
+        });
+        group.add(row);
+    }
+    return group;
+}
+
+/**
+ * Ask DeepL for the key's usage and show it in the row's subtitle. Never
+ * throws: a failure shows in the subtitle.
  *
  * @param {Adw.ActionRow} row - shows the result
- * @param {Gtk.Button} button - disabled while the check runs
  * @param {Gio.Cancellable} cancellable - cancels the check
  */
-async function checkUsage(row, button, cancellable) {
-    button.sensitive = false;
+async function checkUsage(row, cancellable) {
     row.subtitle = _('Checking…');
     let translator = null;
     try {
@@ -410,6 +470,5 @@ async function checkUsage(row, button, cancellable) {
             row.subtitle = _('Could not check usage: %s').format(error.message);
     } finally {
         translator?.destroy();
-        button.sensitive = true;
     }
 }

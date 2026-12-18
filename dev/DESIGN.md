@@ -54,12 +54,12 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 
 | Behaviour | `main` (EGO) | `plus` |
 |---|---|---|
-| Open the popup | shows a button "Translate selected text"; reads nothing | reads the selection and translates at once; the same selection with the same settings reuses the shown result |
+| Open the popup | shows a button "Translate selected text" and one hint line; reads nothing | reads the selection and translates at once; the same selection with the same settings reuses the shown result; no Translate button and no hint (the disclosure opens the "Automatic actions" group in prefs) |
 | Source of text | PRIMARY selection, read on the click | PRIMARY; optional fallback to CLIPBOARD when nothing is selected (`clipboard-fallback`, off) |
 | Keyboard shortcut | off by default; the user sets one in prefs, whose label says it sends the selection to DeepL | Super+T by default |
 | Copy result | a "Copy to clipboard" button | same button, plus `auto-copy-to-main` (off) and `auto-copy-to-secondary` (on) |
 | Close after shortcut + copy | no | `close-after-shortcut-copy`, off |
-| Language cycle | changes the target only; the next Translate click uses it | sends the shown main-language text again, in one request; sends nothing when the shown result is in the main language |
+| Language cycle | a pill on the direction row, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same pill; sends the shown main-language text again, in one request |
 | Quota display in prefs | on a "Check usage" button click | same |
 | Style notes | one optional note per language and one for all languages, sent as DeepL custom instructions | same |
 | Long results | scroll inside a 300 px area | same |
@@ -72,6 +72,24 @@ all-languages first; DeepL accepts up to 10 of 300 characters each. On HTTP
 both notes and the popup says so), smart direction (foreign text to main language, main-language
 text to the chosen secondary language), formality, language list, API key in
 GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
+
+## Decisions taken for the 1.4.2 layout (2026-12-18)
+
+- **Sections and rhythm.** Header, then (EGO only) the Translate button and
+  its hint, then the output. 12 px between sections, 6 px between rows; a
+  fixed 420 px width. Secondary text fades by opacity, not a fixed colour,
+  so it suits light and dark popups.
+- **EGO hint** "Sends your selection (primary clipboard) to DeepL.": short,
+  and it still names the clipboard, as review 67908.3 asked.
+- **Pill only in writing mode.** A result in the main language does not
+  depend on the secondary language, so the pill would only confuse there.
+- **Plus has no Translate button.** While the popup is open the selection
+  cannot change, so the button only repeated the request.
+- **Preview** is one paragraph cut at two lines: Pango drops whole
+  paragraphs past a height limit without an ellipsis.
+- **Prefs** in two pages, General and Style notes, with an About group.
+  "Check usage" stays sensitive while busy, since GTK drops the keyboard
+  focus from a focused button made insensitive.
 
 ## Decisions taken while building 1.4.0 (2026-12-18)
 

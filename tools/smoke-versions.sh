@@ -16,7 +16,8 @@
 #   base images (debian, fedora) are not labelled: remove them by hand only
 #   if you did not have them before.
 # Set APT_SMOKE_DUMP=1 to print the shell, session and secret-service logs of a
-# failing run. Run it where podman is (bluefin), with this tools/ directory beside it.
+# failing run. Set APT_SMOKE_SAVE=DIR to copy each run's screenshots to
+# DIR/<version>/ on the host. Run it where podman is (bluefin), with this tools/ directory beside it.
 # Exit: 0 when every requested version passed, 1 otherwise.
 set -u
 
@@ -74,8 +75,12 @@ FAILED=0
 for v in "${VERSIONS[@]}"; do
   echo "######## GNOME $v (${IMAGE[$v]})"
   if ! build "$v"; then echo "BUILD FAILED"; FAILED=1; continue; fi
+  SAVE=()
+  if [ -n "${APT_SMOKE_SAVE:-}" ]; then
+    mkdir -p "$APT_SMOKE_SAVE/$v" && SAVE=(-v "$(readlink -f "$APT_SMOKE_SAVE/$v")":/work/save)
+  fi
   podman run --rm --security-opt label=disable --cap-add=IPC_LOCK -e APT_SMOKE_DUMP \
-    -v "$HERE":/work/tools:ro -v "$ZIP":/work/ext.zip:ro \
+    -v "$HERE":/work/tools:ro -v "$ZIP":/work/ext.zip:ro "${SAVE[@]}" \
     "apt-smoke:$v" bash -c '
       echo "gnome-shell: $(gnome-shell --version)"
       # No logind in a container. The shell picks its systemd login manager
@@ -86,6 +91,7 @@ for v in "${VERSIONS[@]}"; do
       mkdir -p /run/dbus && dbus-daemon --system --fork
       bash /work/tools/smoke-headless.sh /work/ext.zip
       rc=$?
+      [ -d /work/save ] && cp /tmp/apt-smoke.*/*.png /work/save/ 2>/dev/null
       if [ $rc -ne 0 ] && [ -n "${APT_SMOKE_DUMP:-}" ]; then
         for f in /tmp/apt-smoke.*/shell.log /tmp/apt-smoke.*/session.log /tmp/apt-smoke.*/secrets.log; do
           echo "---- $f"; tail -n 40 "$f"

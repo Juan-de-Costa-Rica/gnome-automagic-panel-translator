@@ -5,18 +5,25 @@
 # Like tools/smoke-headless.sh, it runs gnome-shell --headless on its own
 # D-Bus with temp XDG dirs, so the real session and settings are never
 # touched. It installs the extension zip and tools/screenshot-helper there,
-# enables both, and waits for the helper to write the PNG.
+# enables both, and waits for the helper to write the PNG. The helper drives
+# the real popup with a fake DeepL client, so either edition lays itself out
+# as it would for a real result; nothing goes over the network.
 #
 # Usage: tools/screenshot.sh EXTENSION_ZIP OUT.png [UUID]
-# Demo text comes from APT_SHOT_SOURCE, APT_SHOT_DIRECTION and APT_SHOT_RESULT.
-# APT_SHOT_SCHEME (default, prefer-light or prefer-dark) sets the shell's color scheme.
+# UUID defaults to the one in the zip's metadata.json. The state comes from:
+#   APT_SHOT_SELECTION  text put in the primary selection ('' = nothing selected)
+#   APT_SHOT_RESULT     the fake translation; APT_SHOT_DETECTED its source language (default EN)
+#   APT_SHOT_TRANSLATE  1 clicks "Translate selected text" (standard edition; Plus translates on open)
+#   APT_SHOT_LANGUAGES  sets available-languages, for example ES,FR,DE
+#   APT_SHOT_SCROLL     1 scrolls the result halfway down
+#   APT_SHOT_SCHEME     default, prefer-light or prefer-dark: the shell's color scheme
 # Run it where gnome-shell is installed (bluefin), not on the chepe box.
 # Exit: 0 when the PNG exists, 1 otherwise.
 set -u
 
 ZIP=$(readlink -f "$1")
 OUT=$(readlink -f "$(dirname "$2")")/$(basename "$2")
-UUID=${3:-automagic-panel-translator@juan-de-costa-rica}
+UUID=${3:-$(python3 -I -c 'import json, sys, zipfile; print(json.loads(zipfile.ZipFile(sys.argv[1]).read("metadata.json"))["uuid"])' "$ZIP")}
 HELPER_DIR=$(cd "$(dirname "$0")" && pwd)/screenshot-helper
 HELPER=apt-screenshot-helper@tools.invalid
 T=$(mktemp -d /tmp/apt-shot.XXXXXX)
@@ -27,7 +34,8 @@ cp "$HELPER_DIR"/metadata.json "$HELPER_DIR"/extension.js "$T/data/gnome-shell/e
 
 export XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run"
 export APT_SHOT_OUT="$T/shot.png" APT_SHOT_UUID="$UUID" APT_SHOT_SCHEME="${APT_SHOT_SCHEME:-}"
-export APT_SHOT_SOURCE="${APT_SHOT_SOURCE:-}" APT_SHOT_DIRECTION="${APT_SHOT_DIRECTION:-}" APT_SHOT_RESULT="${APT_SHOT_RESULT:-}"
+export APT_SHOT_SELECTION="${APT_SHOT_SELECTION:-}" APT_SHOT_RESULT="${APT_SHOT_RESULT:-}" APT_SHOT_DETECTED="${APT_SHOT_DETECTED:-}"
+export APT_SHOT_TRANSLATE="${APT_SHOT_TRANSLATE:-}" APT_SHOT_LANGUAGES="${APT_SHOT_LANGUAGES:-}" APT_SHOT_SCROLL="${APT_SHOT_SCROLL:-}"
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 
 dbus-run-session -- bash -c '

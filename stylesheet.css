@@ -1,59 +1,79 @@
-/* Automagic Panel Translator: popup styles. Buttons use the shell's own "button" class. */
+/* Automagic Panel Translator: popup styles. One rhythm: 12px between sections,
+   6px between rows of a section. Secondary text is faded in indicator.js by
+   opacity, so these rules hold for light and dark popups alike. */
 
+.popup-menu-item.automagic-menu-item {
+    padding: 6px 12px 10px 12px;
+}
+
+/* A fixed width keeps the popup the same size whatever the text. */
 .automagic-translator-box {
-    padding: 10px;
-    spacing: 8px;
-    min-width: 400px;
-    max-width: 500px;
+    width: 420px;
+    spacing: 12px;
+}
+
+.automagic-section {
+    spacing: 6px;
 }
 
 .automagic-header-title {
-    font-weight: 800;
-    font-size: 1.1em;
+    font-weight: normal;
+    font-size: 0.9em;
+}
+
+.automagic-small-icon {
+    icon-size: 14px;
 }
 
 .automagic-settings-button {
     border-radius: 99px;
-    padding: 6px;
+    padding: 5px;
 }
 
 .automagic-settings-button:hover,
-.automagic-settings-button:focus {
-    background-color: rgba(127, 127, 127, 0.2);
+.automagic-settings-button:focus,
+.automagic-pill:hover,
+.automagic-pill:focus {
+    background-color: rgba(127, 127, 127, 0.25);
 }
 
 .automagic-hint-label,
 .automagic-direction-label,
-.automagic-note-hint {
-    font-size: 0.9em;
-    color: #9a9996;
-}
-
+.automagic-note-hint,
 .automagic-source-text {
-    font-style: italic;
-    color: #9a9996;
+    font-size: 0.9em;
 }
 
-.automagic-lang-button {
-    padding: 4px 10px;
-    border-radius: 6px;
+/* At most two lines: Pango ellipsizes a wrapped label at its allocated height. */
+.automagic-source-text {
+    max-height: 2.8em;
 }
 
-.automagic-lang-button:hover,
-.automagic-lang-button:focus {
-    background-color: rgba(127, 127, 127, 0.2);
+.automagic-meta-row {
+    spacing: 6px;
+}
+
+.automagic-pill {
+    font-size: 0.9em;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background-color: rgba(127, 127, 127, 0.12);
+}
+
+.automagic-pill-box {
+    spacing: 6px;
 }
 
 /* min-height lives here, not on the label: St lets a CSS min-height replace the
    label's own minimum height, and the scroll view then sizes its content by that
    minimum, which cut long results off instead of scrolling them. */
 .automagic-scroll-view {
-    min-height: 60px;
+    min-height: 48px;
     max-height: 300px;
     background-color: rgba(127, 127, 127, 0.1);
-    border-radius: 6px;
+    border-radius: 8px;
 }
 
 .automagic-result-label {
-    padding: 10px;
+    padding: 8px 10px;
 }
