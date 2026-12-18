@@ -17,8 +17,9 @@
 # script tests either edition. --with OTHER.zip (repeatable) installs and
 # enables more extensions next to it, to prove they do not clash; their state
 # is printed and must be ACTIVE too. The helper gets the uuid in
-# APT_SMOKE_UUID. A uuid ending in "-plus@..." uses tools/smoke-helper-plus
-# when that folder exists (branch plus), else tools/smoke-helper.
+# APT_SMOKE_UUID. The CTT Edition (a uuid with "-ctt@") uses tools/smoke-helper;
+# any other uuid uses tools/smoke-helper-main when that folder exists (the main
+# product's branch), else tools/smoke-helper.
 #
 # Usage: tools/smoke-headless.sh path/to/extension.zip [--load-only] [--with OTHER.zip]... [seconds]
 # Run it where gnome-shell is installed (bluefin), not on the chepe box.
@@ -50,7 +51,7 @@ zip_uuid() {
 UUID=$(zip_uuid "$ZIP") || exit 1
 HELPER=apt-smoke-helper@tools.invalid
 HELPER_SRC=$TOOLS/smoke-helper
-case "$UUID" in *-plus@*) [ -d "$TOOLS/smoke-helper-plus" ] && HELPER_SRC=$TOOLS/smoke-helper-plus ;; esac
+case "$UUID" in *-ctt@*) ;; *) [ -d "$TOOLS/smoke-helper-main" ] && HELPER_SRC=$TOOLS/smoke-helper-main ;; esac
 T=$(mktemp -d /tmp/apt-smoke.XXXXXX)
 EXT_DIR="$T/data/gnome-shell/extensions"
 mkdir -p "$T/config" "$T/run" "$T/cache"

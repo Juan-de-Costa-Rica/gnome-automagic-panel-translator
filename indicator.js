@@ -28,7 +28,8 @@ import {lookupApiKey} from './lib/keyring.js';
 import {getLanguageName, isSameLanguage, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator} from './lib/translator.js';
 
-const SHORTCUT_KEY = 'translate-shortcut';
+// Keybinding names are global in the shell; a name of its own lets this edition run next to the main one.
+const SHORTCUT_KEY = 'ctt-translate-shortcut';
 const PREVIEW_LENGTH = 300;
 const PANEL_ICON = 'automagic-translate-symbolic';
 // Secondary text fades by opacity, not a fixed color, so it suits light and dark popups alike.

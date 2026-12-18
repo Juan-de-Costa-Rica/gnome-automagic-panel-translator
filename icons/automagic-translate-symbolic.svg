@@ -1,13 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
-  <!-- Automagic Panel Translator: two speech bubbles with a Latin "A" and a
-       character-like glyph cut out of them. Filled paths only, so the shell
-       recolors it like any symbolic icon. Original work, GPL-2.0-or-later. -->
+  <!-- Automagic Panel Translator (CTT Edition): two speech bubbles with a Latin
+       "A" and a character-like glyph cut out of them, plus a small mouse
+       pointer for Click To Translate. Filled paths only, so the shell recolors
+       it like any symbolic icon. Original work, GPL-2.0-or-later. -->
   <path fill="#2e3436" fill-rule="evenodd" d="
     M2.5 1h6A1.5 1.5 0 0 1 10 2.5v4A1.5 1.5 0 0 1 8.5 8H5.5L3 10.5V8h-.5A1.5 1.5 0 0 1 1 6.5v-4A1.5 1.5 0 0 1 2.5 1z
     M4.8 2h1.4L8 7H6.7l-.35-1H4.65L4.3 7H3z
     M5.5 3.7L5 5h1z
     M7.5 9h6A1.5 1.5 0 0 1 15 10.5v3a1.5 1.5 0 0 1-1.5 1.5h-6A1.5 1.5 0 0 1 6 13.5v-3A1.5 1.5 0 0 1 7.5 9z
     M8 10h5v1H8z
-    M10 11h1l2 3h-1.2L10.5 12.2 9.2 14H8z"/>
+    M10 11h1l2 3h-1.2L10.5 12.2 9.2 14H8z
+    M11.5 .5V7l1.5-1.4 1 2.1 1-.5-1-2h1.8z"/>
 </svg>

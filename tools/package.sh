@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# package.sh: build the extensions.gnome.org zip of this branch.
+# package.sh: build the release zip of this branch's edition.
 #
 # Puts the runtime files at the zip root: metadata.json, the JS modules,
 # stylesheet.css, icons/*.svg, the schema XML and LICENSE. Never ships

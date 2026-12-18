@@ -21,11 +21,14 @@ import {clearApiKey, lookupApiKey, storeApiKey} from './lib/keyring.js';
 import {LANGUAGE_NAMES, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator, MAX_STYLE_NOTE_LENGTH} from './lib/translator.js';
 
-const SHORTCUT_KEY = 'translate-shortcut';
+// Keybinding names are global in the shell; a name of its own lets this edition run next to the main one.
+const SHORTCUT_KEY = 'ctt-translate-shortcut';
 const SECONDARY_SLOTS = 3;
 const FORMALITY_VALUES = ['default', 'prefer_more', 'prefer_less'];
 const COMMAND_MODIFIERS = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK;
 const WEBSITE = 'https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/';
+// One issue tracker for both editions; metadata.url points at this edition's branch.
+const ISSUES = 'https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/issues';
 
 /**
  * @param {Error} error - any error
@@ -427,7 +430,7 @@ function buildAboutGroup(window, metadata) {
     const links = [
         [_('Website'), WEBSITE],
         [_('Source code'), metadata.url],
-        [_('Report a problem'), `${metadata.url}/issues`],
+        [_('Report a problem'), ISSUES],
     ];
     for (const [title, uri] of links) {
         const row = new Adw.ActionRow({title, activatable: true, tooltip_text: uri});
