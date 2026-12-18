@@ -38,9 +38,9 @@
     </key>
 
     <key name="plus-translate-shortcut" type="as">
-      <default>[]</default>
+      <default>['&lt;Super&gt;t']</default>
       <summary>Translate selection shortcut</summary>
-      <description>Reads the current text selection and sends it to DeepL. Empty by default: the user sets it in Preferences.</description>
+      <description>Opens the popup, reads the current text selection and sends it to DeepL. Super+T by default.</description>
     </key>
 
     <key name="auto-copy-to-main" type="b">

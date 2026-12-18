@@ -90,7 +90,6 @@ class TranslatorIndicator extends PanelMenu.Button {
                 this._updateLanguageButton();
         });
 
-        // An empty shortcut setting binds nothing, so the default adds no key.
         Main.wm.addKeybinding(SHORTCUT_KEY, this._settings, Meta.KeyBindingFlags.NONE,
             Shell.ActionMode.NORMAL | Shell.ActionMode.OVERVIEW,
             () => this._onShortcut());

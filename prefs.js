@@ -269,7 +269,7 @@ function buildStyleNoteRow(settings, code) {
 /**
  * Build the shortcut group. A click on the shortcut button starts capture;
  * the next key press with Ctrl, Alt or Super becomes the shortcut. Escape or
- * moving focus away cancels. The shortcut is empty by default.
+ * moving focus away cancels. The shortcut is Super+T by default.
  *
  * @param {Gio.Settings} settings - the extension settings
  * @returns {Adw.PreferencesGroup}
@@ -278,7 +278,7 @@ function buildShortcutGroup(settings) {
     const group = new Adw.PreferencesGroup({title: _('Keyboard shortcut')});
     const row = new Adw.ActionRow({
         title: _('Translate selection shortcut'),
-        subtitle: _('Reads the selected text and sends it to DeepL. Not set by default.'),
+        subtitle: _('Opens the menu, reads the selected text and sends it to DeepL. Super+T by default.'),
     });
 
     const label = new Gtk.ShortcutLabel({
