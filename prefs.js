@@ -20,7 +20,8 @@ import {clearApiKey, lookupApiKey, storeApiKey} from './lib/keyring.js';
 import {LANGUAGE_NAMES, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator, MAX_STYLE_NOTE_LENGTH} from './lib/translator.js';
 
-const SHORTCUT_KEY = 'translate-shortcut';
+// Keybinding names are global in the shell; a name of its own lets Plus run next to the EGO edition.
+const SHORTCUT_KEY = 'plus-translate-shortcut';
 const SECONDARY_SLOTS = 3;
 const FORMALITY_VALUES = ['default', 'prefer_more', 'prefer_less'];
 const COMMAND_MODIFIERS = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK;

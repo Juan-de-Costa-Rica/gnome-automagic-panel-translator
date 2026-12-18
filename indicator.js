@@ -28,7 +28,8 @@ import {lookupApiKey} from './lib/keyring.js';
 import {getLanguageName, isSameLanguage, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator} from './lib/translator.js';
 
-const SHORTCUT_KEY = 'translate-shortcut';
+// Keybinding names are global in the shell; a name of its own lets Plus run next to the EGO edition.
+const SHORTCUT_KEY = 'plus-translate-shortcut';
 const PREVIEW_LENGTH = 300;
 
 /**
@@ -61,7 +62,7 @@ class TranslatorIndicator extends PanelMenu.Button {
      *   and for opening Preferences
      */
     constructor(extension) {
-        super(0.0, _('Automagic Panel Translator'));
+        super(0.0, _('Automagic Panel Translator Plus'));
 
         this._extension = extension;
         this._settings = extension.getSettings();
@@ -108,7 +109,7 @@ class TranslatorIndicator extends PanelMenu.Button {
 
         const header = new St.BoxLayout({style_class: 'automagic-header-box'});
         header.add_child(new St.Label({
-            text: _('Automagic Panel Translator'),
+            text: _('Automagic Panel Translator Plus'),
             style_class: 'automagic-header-title',
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <schemalist>
-  <schema id="org.gnome.shell.extensions.automagic-panel-translator" path="/org/gnome/shell/extensions/automagic-panel-translator/">
+  <schema id="org.gnome.shell.extensions.automagic-panel-translator-plus" path="/org/gnome/shell/extensions/automagic-panel-translator-plus/">
 
     <key name="main-language" type="s">
       <default>'EN'</default>
@@ -9,7 +9,7 @@
     </key>
 
     <key name="available-languages" type="s">
-      <default>'ES,FR,DE'</default>
+      <default>'ES'</default>
       <summary>Secondary languages</summary>
       <description>Comma-separated DeepL codes, one per slot, up to 3; an empty entry is an empty slot. Text in your main language is translated to the one chosen in the popup.</description>
     </key>
@@ -26,7 +26,7 @@
         <choice value="prefer_more"/>
         <choice value="prefer_less"/>
       </choices>
-      <default>'default'</default>
+      <default>'prefer_less'</default>
       <summary>Formality</summary>
       <description>'default' lets DeepL decide, 'prefer_more' asks for formal language and 'prefer_less' for informal language, where the target language has both.</description>
     </key>
@@ -37,7 +37,7 @@
       <description>Optional note per target language code, sent to DeepL as a custom instruction with each translation into that language. Up to 300 characters.</description>
     </key>
 
-    <key name="translate-shortcut" type="as">
+    <key name="plus-translate-shortcut" type="as">
       <default>[]</default>
       <summary>Translate selection shortcut</summary>
       <description>Reads the current text selection and sends it to DeepL. Empty by default: the user sets it in Preferences.</description>
