@@ -80,3 +80,13 @@ Same version number on both, from `metadata.json` `version-name`.
 - Moving a user from the EGO edition to Plus:
   `tools/migrate-settings-to-plus.sh --dry-run`, then without `--dry-run`
   (from the Plus repo). It saves a backup and prints the undo command.
+
+## Release checklist
+
+The install blocks hold versioned URLs and zip names. Change them with each release, in both files:
+
+- `docs/index.html`: the two install blocks (`#plus`, `#standard`) and the two release page links.
+- `README.md`: the two install blocks and the two release page links.
+- Check the tags `v<version>` and `plus-v<version>` and the asset names match the URLs.
+- Do not link extensions.gnome.org until the extension is approved and its page answers 200.
+- After the push, curl every public URL in both files and expect 200.
