@@ -12,18 +12,31 @@ Current state only; rewrite it, do not append. History lives in git.
 - Public: github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator, at
   `07fc8a9`. Pushing there leaves the box: Juan approves first.
 - Read first: `dev/DESIGN.md` (editions, decisions), `dev/EGO-REVIEWS.md`
-  (every reviewer comment), `dev/FACTS.md` (facts from real runs).
+  (every reviewer comment), `dev/EGO-CHECKLIST.md` (how 1.4.0 meets each
+  rule), `dev/FACTS.md` (facts from real runs).
 
 ## State (2026-12-18)
 
-- `e1d5fa6` fixes GNOME 51. Installed on bluefin; proven ACTIVE in a headless
-  GNOME 51 shell. Unproven in Juan's live session until he logs out and in.
-- Next: EGO edition on `main` (1.4.0), then Plus on `plus`, site, GitHub
-  release. See `dev/DESIGN.md`.
+- `main` is the EGO edition 1.4.0: reads and sends only on a click or a
+  user-set shortcut, copies only on "Copy to clipboard", style notes per
+  language, long results scroll. Proven in a headless GNOME 51.1 shell on
+  bluefin (`tools/smoke-headless.sh`, 40 of 40 checks).
+- Unproven: GNOME 48, 49 and 50 on a real shell; a real DeepL call from the
+  1.4.0 code (only a local fake); typing in Preferences (the window opens
+  and renders, nothing types into it); Juan's live session.
+- Juan's live session still runs 1.3.1 (`e1d5fa6`) until someone installs
+  1.4.0 there and he logs out and in.
+- Next: Plus on branch `plus` (from this `main`), site, GitHub release, EGO
+  upload. See `dev/DESIGN.md`.
 
-## How to test
+## How to build and test
 
-- `tools/smoke-headless.sh ZIP` on bluefin (copy both there first) loads the
-  zip in a throwaway headless GNOME Shell and exits 0 when it is ACTIVE.
-  It never touches Juan's session or settings.
-- Juan's live session picks up a new install only after he logs out and in.
+- `tools/package.sh [OUT_DIR]` builds `<uuid>.v<version-name>.zip`
+  (default `dist/`). On the box, use the chat's scratch folder.
+- Copy the zip, `tools/smoke-headless.sh` and `tools/smoke-helper/` to a
+  `/tmp/apt-*` dir on bluefin, then run `tools/smoke-headless.sh ZIP`. It
+  runs a throwaway headless shell with a private bus, keyring and fake
+  DeepL; it never touches Juan's session, settings or keyring. Add
+  `--load-only` to check loading alone.
+- ESLint (`eslint.config.mjs`, GNOME rules) needs node_modules, which the
+  box does not have.

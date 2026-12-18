@@ -5,6 +5,34 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.0] - 2026-12-18
+
+The extensions.gnome.org edition. Nothing is read or sent until you ask.
+
+### Changed
+- **Privacy:** opening the popup reads nothing and sends nothing. The text selection is read, and sent to DeepL, only when you click "Translate selected text" or press a shortcut you set yourself. A hint under the button says so.
+- **Shortcut:** no default shortcut. Set one in Preferences under "Keyboard shortcut"; changes apply at once.
+- **Copy:** a "Copy to clipboard" button. Auto-copy and click-to-copy on the result are gone.
+- **Usage:** Preferences contact DeepL only when you click "Check usage".
+- **API key:** saved to GNOME Keyring when you press the row's apply button or Enter, with a confirmation toast. An empty key removes it. A key changed in Preferences works without a restart.
+- **Language cycle:** clicking "Secondary language" translates again only when the result on screen went to the secondary language.
+- **Requests:** DeepL requests use JSON bodies, header auth and a 30 second timeout.
+- **Code:** the panel UI moved to `indicator.js`; `translator.js` moved to `lib/`. No objects at import time; `disable()` destroys everything.
+
+### Added
+- **Style notes:** one optional note per language (up to 300 characters), sent to DeepL as a custom instruction, for example "Costa Rican Spanish, casual but professional". When DeepL refuses a note for a language, the text is translated without it and the popup says so.
+- `tools/package.sh` builds the upload zip with Python only; `tools/install.sh` installs it.
+- `tools/smoke-headless.sh` now drives the popup and Preferences in a throwaway headless shell, against a local fake DeepL and a private keyring.
+
+### Fixed
+- **Long translations** were cut off at 300 pixels instead of scrolling. A CSS `min-height` on the result label made the scroll area treat it as short.
+- Lines in Greek, Arabic, Hebrew, Thai and other scripts were dropped from the selection; the cleanup now keeps any line with a letter or digit.
+- Portuguese text with main language Portuguese (Brazil) or (Portugal) was treated as foreign.
+
+### Removed
+- Settings `api-key` (the old dconf copy of the key), `auto-copy-to-primary` and `auto-copy-to-secondary`. Keys stored in dconf before 1.0 are no longer migrated: enter the key again.
+- `install.sh`, `package-flat.sh`, `validate-extension.sh` and `GEMINI.md`.
+
 ## [1.3.1] - 2026-12-18
 
 ### Fixed
@@ -13,6 +41,39 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - `tools/smoke-headless.sh` loads a package in a throwaway headless GNOME Shell and reports the extension state.
+
+## [1.3.0] - 2026-03-23
+
+Built as zip v5 (2026-03-21) and v6 (2026-05-18); never uploaded to extensions.gnome.org.
+
+### Added
+- **Formality** setting (automatic, formal, informal) for languages that have both.
+- **Direction label** such as "Spanish → English" above the result.
+- **Usage** of the DeepL quota in Preferences.
+- **Editable shortcut** in Preferences.
+- Declared support for GNOME Shell 50.
+
+### Changed
+- One translation request in the common case: translate to the main language first, and a second request only when the text is already in the main language.
+- Language buttons replaced by one indicator that cycles through the secondary languages.
+- All inline styles moved to `stylesheet.css`.
+- Error messages for HTTP 413, 429 and 5xx; texts over 5,000 characters are refused before sending.
+
+### Fixed
+- DeepL stopped accepting the key in the query string (2025-11); requests now send `Authorization: DeepL-Auth-Key`.
+- The Free endpoint is chosen for keys that end in `:fx`.
+- A newer translation is never overwritten by an older, slower one.
+- 2026-05-17: a stray brace in `lib/keyring.js` stopped the extension from loading on GNOME 50.
+- 2026-05-18: Preferences failed on GNOME 50 (`Adw.PasswordEntryRow` has no subtitle). Selections lose image placeholders and emoji-only lines.
+
+## [1.2.3] - 2026-03-21
+
+Work between 1.2.2 and 1.3.0 that ran with `version-name` still at 1.2.1 in `metadata.json`.
+
+### Changed
+- Fewer clicks: the popup translated the selection shown in it with one click on the preview.
+- A keyboard shortcut translation closed the popup after copying (removed again on 2026-05-18).
+- The last translation was cached, so reopening the popup showed it without a new request.
 
 ## [1.2.2] - 2026-01-13
 

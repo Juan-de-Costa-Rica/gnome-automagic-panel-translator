@@ -21,6 +21,46 @@ Add a line whenever a real run shows something new.
 - 2026-12-18: the backup of the pre-fix install is
   `~/.archive/2026-12-18/automagic-panel-translator@juan-de-costa-rica.prev-gnome50`.
 
+- 2026-12-18: bluefin has libadwaita 1.10.0 and gtk4 4.24.2 (`rpm -q`).
+- 2026-12-18: bluefin's secret service is oo7-daemon 0.7.3
+  (`/usr/libexec/oo7-daemon`, systemd user unit), not gnome-keyring; there is
+  no `gnome-keyring-daemon` binary. `oo7-daemon --login` reads a password on
+  stdin and unlocks the login keyring. Started with `HOME` and
+  `XDG_DATA_HOME` in a temp dir on a private bus, the extension's keyring
+  store, lookup and clear all worked.
+- 2026-12-18: on a private `dbus-run-session` bus with no secret service,
+  libsecret fails with `The name org.freedesktop.secrets was not provided by
+  any .service files`.
+- 2026-12-18: a fresh headless shell on bluefin starts in the overview and
+  shows "Welcome to Bluefin (Version: 45.20261215)", which keeps panel menus
+  from showing. `gsettings set org.gnome.shell
+  welcome-dialog-last-shown-version 999` plus `Main.overview.hide()` clears
+  both.
+- 2026-12-18: `Main.extensionManager.disableExtension(uuid)` also disables,
+  then re-enables, every extension enabled after it: the test helper's
+  `enable()` ran twice.
+- 2026-12-18: GNOME 51, long-text cut-off root cause. With `min-height: 60px`
+  on the result St.Label, the label reported min/natural height 80/970 for a
+  50-line text, and the scroll adjustment showed upper=300 page=300: no
+  scrolling. `st_theme_node_adjust_preferred_height` replaces the minimum by
+  the CSS min-height, and `St.Viewport` sizes content by
+  `MAX(min_height, available)`. With min-height moved to the scroll view,
+  the content scrolls (screenshot in the smoke run).
+- 2026-12-18: inside the private bus, `dbus-update-activation-environment
+  WAYLAND_DISPLAY=apt-smoke` then `gnome-extensions prefs UUID` opens the
+  Preferences window inside the headless shell, never on Juan's screen.
+- 2026-12-18: `Adw.PasswordEntryRow` with `show_apply_button` shows the
+  apply button after a programmatic text set; turning `show_apply_button` off
+  and on around the set hides it (screenshot).
+- 2026-12-18: `Main.wm.addKeybinding` with a settings key rebinds when the
+  key changes while the extension runs (Super+U pressed through a Clutter
+  virtual keyboard, after changing the setting at runtime, translated).
+- 2026-12-18: GNOME 51 removed `Clutter.get_default_backend()`;
+  `global.stage.context.get_backend()` works (port guide and smoke helper).
+- 2026-12-18: `St.Clipboard.get_default()` returns the same JS wrapper each
+  call, so a test can wrap its `get_text` and `set_text` to count reads and
+  writes.
+
 ## Chepe box
 
 - 2026-12-18: the box has no `zip` binary. Package with Python's zipfile or
@@ -35,6 +75,14 @@ Add a line whenever a real run shows something new.
 - 2026-12-18: bluefin can push to GitHub as Juan-de-Costa-Rica (ssh key works).
 
 ## DeepL
+- 2026-12-18, seen by the parent chat with Juan's Free key from bluefin:
+  `POST /v2/translate` with JSON `{"text": [...], "target_lang": "ES",
+  "custom_instructions": ["..."]}` answers 200 and the tone changes (usted,
+  no "tío"). `ES-419` works too but picks Mexican words ("recámara"). Docs:
+  up to 10 instructions of 300 characters each.
+- 2026-12-18: the 1.4.0 request shape (JSON body, header auth, 400 retry
+  without the note) is proven only against the local fake DeepL in the
+  smoke test, not against DeepL itself.
 
 - Header auth `Authorization: DeepL-Auth-Key KEY` is required (query-string
   auth stopped working in 2025-11; commit `d4954ae`).

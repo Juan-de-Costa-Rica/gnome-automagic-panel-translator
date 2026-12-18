@@ -58,10 +58,46 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 | Close after shortcut + copy | no | optional toggle, off by default |
 | Language cycle | changes the target; translates again only if the user already clicked Translate for this text | translates again at once |
 | Quota display in prefs | on a "Check usage" button click | same |
+| Style notes | one optional note per language, sent as a DeepL custom instruction | same |
+| Long results | scroll inside a 300 px area | same |
 
-Shared by both: smart direction (foreign text to main language, main-language
+Shared by both: style notes (one per target language, up to 300 characters,
+sent as `custom_instructions: [note]` only when not empty; on HTTP 400 the
+request is retried once without the note and the popup says so), smart direction (foreign text to main language, main-language
 text to the chosen secondary language), formality, language list, API key in
 GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
+
+## Decisions taken while building 1.4.0 (2026-12-18)
+
+- **Labels.** Popup: "Translate selected text", hint "Reads your text
+  selection (the primary clipboard) and sends it to DeepL.", "Secondary
+  language: X", "Copy to clipboard" then "Copied". The reviewer asked for
+  labels that say the clipboard is used (67908.3); the hint names the
+  primary selection as a clipboard in the reviewer's own terms.
+- **Preview after the click.** The source text shows only after the click,
+  because showing it before would mean reading the selection on menu open.
+- **No dconf key migration.** 1.4.0 drops the `api-key` setting and the
+  code that moved a dconf key into the keyring. Only pre-1.0 GitHub installs
+  had a key in dconf; they enter it again. Less code for the reviewer to
+  question.
+- **Removed settings** `auto-copy-to-primary` and `auto-copy-to-secondary`
+  from `main`. Plus brings them back in its own schema.
+- **Key read per request.** The shell reads the key from the keyring on
+  each Translate click, so a key changed in Preferences works without a
+  restart and no retry-on-403 hack is needed.
+- **Language cycle resend.** Cycling resends text only when the result on
+  screen went to the secondary language; for a result in the main language
+  the secondary choice does not change the result.
+- **Shortcut capture** needs a modifier, so a plain letter can never steal
+  typing. Escape cancels; "Clear" empties it.
+- **Translator boundary.** `lib/translator.js` exposes
+  `translate(text, sourceLang, targetLang, {formality, styleNote, cancellable})`
+  returning `{text, detectedSourceLang, styleNoteSkipped}`, so Plus can put a
+  second engine behind the same call.
+- **Long text root cause.** A CSS `min-height` on the result label replaced
+  the label's own minimum height; `St.Viewport` sizes scroll content by
+  `MAX(min_height, visible height)`, so the content never grew past 300 px.
+  `min-height` now sits on the scroll view. See `dev/FACTS.md`.
 
 ## Supported GNOME versions
 
@@ -76,9 +112,12 @@ is async. Keep `disable()` sync.
 - Tags: `v1.4.0` for the EGO edition, `plus-v1.4.0` for Plus.
 - Zip names: `automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip` and
   `automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip`.
-- One packaging script per branch, `tools/package.sh`, that needs no `zip`
-  binary (Python zipfile), puts files at the zip root, and never ships
-  `gschemas.compiled`, dev files or docs.
+- One packaging script per branch, `tools/package.sh [OUT_DIR]`, that needs
+  no `zip` binary (Python zipfile), puts files at the zip root, and never
+  ships `gschemas.compiled`, dev files or docs. It ships `LICENSE`.
+- `tools/smoke-headless.sh ZIP` is the real-shell proof: it drives the popup,
+  the keyring, the shortcut and Preferences in a throwaway headless shell,
+  against a local fake DeepL (`tools/smoke-helper/`).
 - GitHub Pages serves `docs/` from `main`. The site covers both editions.
 
 ## Out of scope
