@@ -11,32 +11,37 @@ The extension picks the direction for you. Text in another language goes to your
 
 ## Two editions
 
-| | Standard (branch `main`) | Plus (branch `plus`) |
+| | Plus (branch `plus`) | Standard (branch `main`) |
 |---|---|---|
-| Where | [extensions.gnome.org](https://extensions.gnome.org/extension/8709/automagic-panel-translator/) (not approved yet) and GitHub | GitHub only |
-| ID | `automagic-panel-translator@juan-de-costa-rica` | `automagic-panel-translator-plus@juan-de-costa-rica` |
-| Release tags | `v1.4.0` | `plus-v1.4.0` |
-| Open the popup | Shows a "Translate selected text" button. Reads nothing. | Reads the selection and translates at once. |
-| Shortcut | None until you set one | Super+T |
-| Copy | "Copy to clipboard" button | The button, plus auto-copy per direction |
-| Clipboard fallback | No | Optional, off by default |
+| Status | **Available now**, GitHub zip | Coming to [extensions.gnome.org](https://extensions.gnome.org/extension/8709/automagic-panel-translator/) (not approved yet). GitHub zip meanwhile |
+| ID | `automagic-panel-translator-plus@juan-de-costa-rica` | `automagic-panel-translator@juan-de-costa-rica` |
+| Release tags | `plus-v1.4.0` | `v1.4.0` |
+| Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
+| Shortcut | Super+T | None until you set one |
+| Copy | "Copy to clipboard" button, plus auto-copy per direction | "Copy to clipboard" button |
+| Clipboard fallback | Optional, off by default | No |
+| Style notes | Yes | Yes |
 
-The standard edition follows the extensions.gnome.org rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. Plus does more on its own, which those rules do not allow. The two use different IDs and settings, so installing one never overwrites the other. Enable only one at a time. Both share one DeepL key.
+Plus is the full edition. It does things the extensions.gnome.org rules do not allow, so it is distributed from GitHub only. The standard edition follows those rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. The two use different IDs and settings, so installing one never overwrites the other. Enable only one at a time. Both share one DeepL key.
+
+## Style notes
+
+Each language can have one short note, up to 300 characters, for example "Costa Rican Spanish, casual but professional". The extension sends it to DeepL as custom instructions with every translation into that language. Set the notes in the **Style notes** group in preferences. If DeepL refuses a note, the extension translates again without it and says so.
 
 ## Install
 
 You need GNOME Shell 48, 49, 50 or 51, and a DeepL API key (see below).
 
-**From GNOME Extensions:** no version is approved yet. Use a release zip until it is.
+**From GNOME Extensions:** the standard edition is coming; no version is approved yet. Use a release zip until it is.
 
-**From a release zip:** download the zip for your edition from the [releases page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases), then:
+**From a release zip (Plus is available now):** download the zip for your edition from the [releases page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases), then:
 
 ```bash
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions enable automagic-panel-translator@juan-de-costa-rica
+gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
+gnome-extensions enable automagic-panel-translator-plus@juan-de-costa-rica
 ```
 
-For Plus, use `automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip` and the `-plus` ID. On Wayland, log out and back in before you enable it, so GNOME Shell finds the new extension.
+For the standard edition, use `automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip` and the ID without `-plus`. On Wayland, log out and back in before you enable it, so GNOME Shell finds the new extension.
 
 ## DeepL key
 
@@ -49,7 +54,7 @@ A key that ends in `:fx` uses the Free endpoint (`api-free.deepl.com`). Any othe
 ## Privacy
 
 - **Read:** the selected text (the primary selection), when you ask for a translation. Plus can also read the clipboard when nothing is selected, if you turn that on.
-- **Sent:** the text, the target language and the formality to DeepL over HTTPS. The usage check in preferences asks DeepL for your character count when you click **Check usage**. Nothing else leaves your machine.
+- **Sent:** the text, the target language, the formality and the style note for that language to DeepL over HTTPS. The usage check in preferences asks DeepL for your character count when you click **Check usage**. Nothing else leaves your machine.
 - **Written:** the clipboard, when you click **Copy to clipboard** (Plus can also auto-copy). Settings go to dconf.
 - **Key:** stored in GNOME Keyring through libsecret. Never in dconf or in a file.
 - No analytics, no telemetry, no update checks.
@@ -65,7 +70,7 @@ tools/package.sh          # writes dist/automagic-panel-translator@juan-de-costa
 gnome-extensions install --force dist/*.zip
 ```
 
-Use `git checkout plus` first for the Plus edition. Lint with ESLint and the config in `eslint.config.mjs`:
+Run `git checkout plus` first to build the Plus edition. Lint with ESLint and the config in `eslint.config.mjs`:
 
 ```bash
 npm install --no-save eslint@10.17.0 @eslint/js@10.0.1
