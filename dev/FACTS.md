@@ -159,6 +159,12 @@ extension zip is the 1.4.0 build from `79fb267`.
   color schemes. The stock panel is dark in all three, so a light panel was
   not seen; the SVG on a light background shows the dark-on-light form.
 
+- 2026-12-18, after 1.4.1: ESLint 9.39.5 with the GNOME rules ran in a
+  `node:22` podman container on bluefin (the box has no node_modules and no
+  network for npm). The shipped files were clean. The 1.4.1 smoke helper had 12
+  `no-await-in-loop` errors, which the GitHub Lint job would have failed on;
+  the keyboard script now carries a scoped, reasoned disable.
+
 ## GitHub and the site
 
 - 2026-12-18: github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator is
