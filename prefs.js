@@ -5,7 +5,8 @@
  *
  * It saves the DeepL API key in GNOME Keyring, edits the language,
  * formality and shortcut settings, and checks DeepL usage. It contacts
- * DeepL only when the user clicks "Check usage".
+ * DeepL only when the user clicks "Check usage". The API group says that
+ * this edition sends the selection as soon as the menu opens.
  */
 
 import Adw from 'gi://Adw';
@@ -73,7 +74,7 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
 function buildApiGroup(window, cancellable) {
     const group = new Adw.PreferencesGroup({
         title: _('DeepL API'),
-        description: _('Text is sent to DeepL only when you click “Translate selected text” or press your shortcut.'),
+        description: _('This edition reads your text selection and sends it to DeepL as soon as you open the menu or press the shortcut.'),
     });
 
     const keyRow = new Adw.PasswordEntryRow({

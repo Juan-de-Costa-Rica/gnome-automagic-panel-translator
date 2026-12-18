@@ -3,10 +3,10 @@
 /**
  * The panel button and its popup. Shell process only.
  *
- * Opening the popup reads nothing and sends nothing. The text selection is
- * read, and sent to DeepL, only when the user clicks "Translate selected
- * text" or presses the shortcut they set in Preferences (none by default).
- * The clipboard is written only when the user clicks "Copy to clipboard".
+ * Plus edition: opening the popup reads the text selection and sends it to
+ * DeepL at once, as do the shortcut and the "Translate selected text"
+ * button. Reopening it on the same selection, with the same settings, shows
+ * the result again without a new request.
  * The indicator owns its keybinding, its DeepL client and its cancellable,
  * and destroy() releases all three.
  */
@@ -68,6 +68,8 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._settings = extension.getSettings();
         this._cancellable = new Gio.Cancellable();
         this._translator = null;
+        this._shownRequest = null;
+        this._openingByShortcut = false;
 
         this.add_child(new St.Icon({
             icon_name: 'accessories-character-map-symbolic',
@@ -75,6 +77,11 @@ class TranslatorIndicator extends PanelMenu.Button {
         }));
         this._buildPopup();
         this._updateLanguageButton();
+
+        this.menu.connect('open-state-changed', (_menu, open) => {
+            if (open && !this._openingByShortcut)
+                this._translateSelection({reuse: true});
+        });
 
         this._languagesChangedId = this._settings.connect('changed', (_settings, key) => {
             if (key === 'available-languages' || key === 'last-used-language')
@@ -140,7 +147,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         box.add_child(translateButton);
 
         box.add_child(this._wrappingLabel(
-            _('Reads your text selection (the primary clipboard) and sends it to DeepL.'),
+            _('Opening this menu reads your text selection (the primary clipboard) and sends it to DeepL.'),
             'automagic-hint-label'));
 
         this._sourceLabel = this._wrappingLabel('', 'automagic-source-text');
@@ -211,16 +218,21 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     _onShortcut() {
+        // The open handler would translate too; the shortcut sends once, fresh.
+        this._openingByShortcut = true;
         if (!this.menu.isOpen)
             this.menu.open();
-        this._translateSelection();
+        this._openingByShortcut = false;
+        this._translateSelection({fromShortcut: true});
     }
 
     /**
-     * Read the PRIMARY selection, then translate it. Runs only from the
-     * Translate button or the user's shortcut.
+     * Read the PRIMARY selection, then translate it. Runs on menu open, on
+     * the Translate button and on the shortcut.
+     *
+     * @param {object} [options] - passed on to _translate()
      */
-    _translateSelection() {
+    _translateSelection(options = {}) {
         const cancellable = this._renewCancellable();
         St.Clipboard.get_default().get_text(St.ClipboardType.PRIMARY, (_clipboard, text) => {
             // The popup may have been destroyed, or a newer click made, while the shell read the selection.
@@ -228,7 +240,7 @@ class TranslatorIndicator extends PanelMenu.Button {
                 return;
             const selection = cleanSelection(text);
             if (selection) {
-                this._translate(selection, cancellable);
+                this._translate(selection, cancellable, options);
             } else {
                 this._sourceLabel.visible = false;
                 this._showStatus(_('No text to translate. Select some text, then click Translate.'));
@@ -243,8 +255,17 @@ class TranslatorIndicator extends PanelMenu.Button {
      *
      * @param {string} text - text the user chose to send
      * @param {Gio.Cancellable} cancellable - from _renewCancellable()
+     * @param {object} [options] - reuse: keep the shown result when the
+     *   same text and settings produced it
      */
-    async _translate(text, cancellable) {
+    async _translate(text, cancellable, options = {}) {
+        const formality = this._settings.get_string('formality');
+        const styleNotes = this._settings.get_value('style-notes').deepUnpack();
+        const request = JSON.stringify([text, this._mainLanguage(), this._secondaryLanguage(), formality, styleNotes]);
+        if (options.reuse && request === this._shownRequest)
+            return;
+        this._shownRequest = null;
+
         this._sourceLabel.text = text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH)}…` : text;
         this._sourceLabel.visible = true;
         this._showStatus(_('Translating…'));
@@ -256,16 +277,14 @@ class TranslatorIndicator extends PanelMenu.Button {
                 return;
             }
 
-            const formality = this._settings.get_string('formality');
-            const styleNotes = this._settings.get_value('style-notes').deepUnpack();
-            const options = target => ({formality, styleNote: styleNotes[target] ?? '', cancellable});
+            const requestOptions = target => ({formality, styleNote: styleNotes[target] ?? '', cancellable});
 
             const mainLanguage = this._mainLanguage();
             let target = mainLanguage;
-            let result = await translator.translate(text, null, target, options(target));
+            let result = await translator.translate(text, null, target, requestOptions(target));
             if (isSameLanguage(result.detectedSourceLang, mainLanguage)) {
                 target = this._secondaryLanguage();
-                result = await translator.translate(text, null, target, options(target));
+                result = await translator.translate(text, null, target, requestOptions(target));
             }
 
             this._directionLabel.text = `${getLanguageName(result.detectedSourceLang)} → ${getLanguageName(target)}`;
@@ -274,6 +293,7 @@ class TranslatorIndicator extends PanelMenu.Button {
             this._resultLabel.text = result.text;
             this._copyButton.label = _('Copy to clipboard');
             this._copyButton.visible = true;
+            this._shownRequest = request;
         } catch (error) {
             // A cancelled request may fail in other ways too, such as a client replaced after a key change.
             if (cancellable.is_cancelled())
@@ -319,6 +339,7 @@ class TranslatorIndicator extends PanelMenu.Button {
      * @param {string} message - the text to show
      */
     _showStatus(message) {
+        this._shownRequest = null;
         this._directionLabel.text = '';
         this._noteHint.visible = false;
         this._resultLabel.text = message;
