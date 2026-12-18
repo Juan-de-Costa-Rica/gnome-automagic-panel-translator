@@ -33,9 +33,14 @@ for key in ('uuid', 'name', 'description', 'shell-version', 'settings-schema', '
         sys.exit(f'metadata.json lacks {key}')
 
 zip_path = out_dir / f"{meta['uuid']}.v{meta['version-name']}.zip"
+# A fixed timestamp and mode make the zip depend only on file contents, so
+# the same tree always gives the same sha256.
 with zipfile.ZipFile(zip_path, 'w', zipfile.ZIP_DEFLATED) as zf:
     for f in files:
-        zf.write(root / f, f)
+        info = zipfile.ZipInfo(f, date_time=(1980, 1, 1, 0, 0, 0))
+        info.external_attr = 0o644 << 16
+        info.compress_type = zipfile.ZIP_DEFLATED
+        zf.writestr(info, (root / f).read_bytes())
 
 with zipfile.ZipFile(zip_path) as zf:
     names = zf.namelist()
