@@ -1,0 +1,6 @@
+{
+  "uuid": "apt-screenshot-helper@tools.invalid",
+  "name": "Automagic Panel Translator screenshot helper",
+  "description": "Development tool. Opens the translator popup, fills it with demo text and saves a PNG. Loaded only by tools/screenshot.sh in a throwaway headless shell.",
+  "shell-version": ["48", "49", "50", "51"]
+}
