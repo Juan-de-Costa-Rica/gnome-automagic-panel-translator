@@ -2,59 +2,45 @@
 <schemalist>
   <schema id="org.gnome.shell.extensions.automagic-panel-translator" path="/org/gnome/shell/extensions/automagic-panel-translator/">
 
-    <!-- DeepL API Key -->
-    <key name="api-key" type="s">
-      <default>''</default>
-      <summary>DeepL API Key</summary>
-      <description>Your DeepL API authentication key (free or pro tier)</description>
-    </key>
-
-    <!-- Main/default language (user's primary language) -->
     <key name="main-language" type="s">
       <default>'EN'</default>
       <summary>Main language</summary>
-      <description>Your primary language (e.g., 'EN', 'ES', 'FR'). Text detected in other languages will be translated to this.</description>
+      <description>DeepL code of your main language, such as 'EN'. Text in any other language is translated to it.</description>
     </key>
 
-    <!-- Available languages for quick access buttons -->
     <key name="available-languages" type="s">
       <default>'ES,FR,DE'</default>
-      <summary>Available languages</summary>
-      <description>Comma-separated list of language codes for quick access buttons (up to 3 languages)</description>
+      <summary>Secondary languages</summary>
+      <description>Comma-separated DeepL codes, up to 3. Text in your main language is translated to the one chosen in the popup.</description>
     </key>
 
-    <!-- Last used language (persisted selection) -->
     <key name="last-used-language" type="s">
       <default>'ES'</default>
-      <summary>Last used language</summary>
-      <description>The last selected language from the quick access buttons</description>
+      <summary>Chosen secondary language</summary>
+      <description>The secondary language last chosen in the popup.</description>
     </key>
 
-    <!-- Auto-copy to clipboard -->
-    <key name="auto-copy-to-primary" type="b">
-      <default>false</default>
-      <summary>Auto-copy translation to main language</summary>
-      <description>Automatically copy the translated text to the clipboard when translating to the main language.</description>
-    </key>
-
-    <key name="auto-copy-to-secondary" type="b">
-      <default>false</default>
-      <summary>Auto-copy translation to secondary language</summary>
-      <description>Automatically copy the translated text to the clipboard when translating to a secondary language.</description>
-    </key>
-
-    <!-- Translation formality (DeepL feature for supported languages) -->
     <key name="formality" type="s">
+      <choices>
+        <choice value="default"/>
+        <choice value="prefer_more"/>
+        <choice value="prefer_less"/>
+      </choices>
       <default>'default'</default>
-      <summary>Translation formality</summary>
-      <description>Controls the formality of translations. 'default' lets DeepL decide, 'prefer_more' produces formal translations (e.g., "usted" in Spanish), 'prefer_less' produces informal translations (e.g., "tú" in Spanish). Only affects languages that support formality distinctions.</description>
+      <summary>Formality</summary>
+      <description>'default' lets DeepL decide, 'prefer_more' asks for formal language and 'prefer_less' for informal language, where the target language has both.</description>
     </key>
 
-    <!-- Keyboard Shortcut -->
+    <key name="style-notes" type="a{ss}">
+      <default>{}</default>
+      <summary>Style notes</summary>
+      <description>Optional note per target language code, sent to DeepL as a custom instruction with each translation into that language. Up to 300 characters.</description>
+    </key>
+
     <key name="translate-shortcut" type="as">
-      <default>['&lt;Super&gt;t']</default>
+      <default>[]</default>
       <summary>Translate selection shortcut</summary>
-      <description>Keyboard shortcut to translate the current selection and open the popup.</description>
+      <description>Reads the current text selection and sends it to DeepL. Empty by default: the user sets it in Preferences.</description>
     </key>
 
   </schema>
