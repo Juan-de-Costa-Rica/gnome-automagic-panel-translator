@@ -2,8 +2,9 @@
 //
 // ESLint config: the rules GNOME uses for its own extensions
 // (gnome-shell-extensions tools/eslint.config.js, which builds on
-// eslint-config-gnome). To run it outside this repo's runtime files:
-//   npm install --no-save eslint eslint-config-gnome @eslint/config-helpers
+// eslint-config-gnome, which is not on npm). ESLint 10 breaks it. To run:
+//   npm install --no-save eslint@9.39.5 @eslint/config-helpers@0.7.0 \
+//     'git+https://gitlab.gnome.org/World/javascript/eslint-config-gnome.git#c479d059e8d9ea99c3b53c2ea43abf7fdb05eb51'
 //   npx eslint .
 
 import {defineConfig} from '@eslint/config-helpers';

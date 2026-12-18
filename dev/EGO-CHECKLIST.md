@@ -72,7 +72,7 @@ From the gjs-guide git history (`World/javascript/gjs-guide`):
 | Licensing | GPL-2.0-or-later; `LICENSE` ships in the zip; SPDX line in every JS file |
 | Copyrights and trademarks | "DeepL" names the service the extension calls, in the description and labels. No DeepL logo. Risk: a reviewer may ask to reword; the name stays out of the extension name |
 | Unnecessary files | zip holds only runtime files and `LICENSE` (`tools/package.sh`) |
-| Linter | `eslint.config.mjs` uses GNOME's extension rules. Not run: the box has no `node_modules` and npm install is not allowed there. Linted by reading; `node --check` passes for every file |
+| Linter | `eslint.config.mjs` uses GNOME's extension rules (eslint 9.39.5, `@eslint/config-helpers` 0.7.0, eslint-config-gnome from GitLab at `c479d059`; install command in the config header). The site peer ran it on `e439edd`: shipped files clean; its one error, `no-await-in-loop` in the test helper, is fixed with a reasoned disable |
 
 ## Best practices (2026-07)
 

@@ -97,6 +97,8 @@ export default class SmokeHelper extends Extension {
             const value = test();
             if (value)
                 return value;
+            // Polling: each wait must finish before the next test.
+            // eslint-disable-next-line no-await-in-loop
             await wait(200);
         }
         return test();
