@@ -2,11 +2,15 @@
  * Development helper, not part of any release zip.
  *
  * Loaded by tools/screenshot.sh into a throwaway headless GNOME Shell next to
- * the translator extension. It waits for the translator's panel button, opens
- * its menu, writes demo text into the popup labels, and saves a PNG of the
- * popup area with Shell.Screenshot. It reads its settings from environment
- * variables set by the launcher (APT_SHOT_*), and writes `<out>.done` or
- * `<out>.failed` so the launcher knows when to stop the shell.
+ * the translator extension (either edition). It waits for the translator's
+ * panel button, puts demo text in the primary selection, swaps the DeepL
+ * client for a fake that answers with demo text, and drives the real popup:
+ * it opens the menu and, when asked, clicks "Translate selected text". The
+ * popup code then lays itself out as it would for a real result. Nothing is
+ * sent over the network and no keyring is read. It saves a PNG of the popup
+ * area with Shell.Screenshot, reads its settings from environment variables
+ * set by the launcher (APT_SHOT_*), and writes `<out>.done` or `<out>.failed`
+ * so the launcher knows when to stop the shell.
  */
 import Gio from 'gi://Gio';
 import GLib from 'gi://GLib';
@@ -18,34 +22,46 @@ import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 const env = name => GLib.getenv(name) ?? '';
 
 /**
- * Find the first St.Label under `actor` whose style class contains `cls`.
- *
- * @param {Clutter.Actor} actor - Root of the search.
- * @param {string} cls - Style class fragment.
- * @returns {St.Label|null}
+ * @param {number} ms - delay
+ * @returns {Promise<void>}
  */
-function findLabel(actor, cls) {
-    return findActor(actor, cls, St.Label);
+function wait(ms) {
+    return new Promise(resolve => GLib.timeout_add(GLib.PRIORITY_DEFAULT, ms, () => {
+        resolve();
+        return GLib.SOURCE_REMOVE;
+    }));
 }
 
 /**
- * Find the first actor of `type` under `actor` whose style class contains `cls`.
+ * Find the first actor under `actor`, depth first, that passes `test`.
  *
  * @param {Clutter.Actor} actor - Root of the search.
- * @param {string} cls - Style class fragment.
- * @param {Function} [type] - Actor class to match, any actor by default.
+ * @param {Function} test - Predicate on an actor.
  * @returns {Clutter.Actor|null}
  */
-function findActor(actor, cls, type = Object) {
-    if (actor instanceof type && (actor.style_class ?? '').includes(cls))
+function find(actor, test) {
+    if (test(actor))
         return actor;
     for (const child of actor.get_children()) {
-        const hit = findActor(child, cls, type);
+        const hit = find(child, test);
         if (hit)
             return hit;
     }
     return null;
 }
+
+/**
+ * A stand-in for DeepLTranslator: every request answers APT_SHOT_RESULT,
+ * with APT_SHOT_DETECTED (default EN) as the detected source language.
+ */
+const fakeTranslator = {
+    translate: () => Promise.resolve({
+        text: env('APT_SHOT_RESULT'),
+        detectedSourceLang: env('APT_SHOT_DETECTED') || 'EN',
+        styleNoteSkipped: false,
+        styleNoteReason: '',
+    }),
+};
 
 export default class ScreenshotHelper extends Extension {
     enable() {
@@ -86,36 +102,29 @@ export default class ScreenshotHelper extends Extension {
     }
 
     async _capture(indicator) {
+        Main.overview.hide();
+        const settings = Main.extensionManager.lookup(env('APT_SHOT_UUID')).stateObj.getSettings();
+        if (env('APT_SHOT_LANGUAGES'))
+            settings.set_string('available-languages', env('APT_SHOT_LANGUAGES'));
+        St.Clipboard.get_default().set_text(St.ClipboardType.PRIMARY, env('APT_SHOT_SELECTION'));
+        indicator._getTranslator = () => Promise.resolve(fakeTranslator);
+        await wait(800);
+
         indicator.menu.open(false);
-        await new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 800, () => {
-            r();
-            return GLib.SOURCE_REMOVE;
-        }));
-
+        await wait(800);
         const box = indicator.menu.box;
-        const set = (cls, text) => {
-            const label = findLabel(box, cls);
-            if (label && text) {
-                label.set_text(text);
-                // The popup hides these until a translation ran, so show the one we filled.
-                label.visible = true;
-            }
-            return label !== null;
-        };
-        const found = {
-            source: set('automagic-source-text', env('APT_SHOT_SOURCE')),
-            direction: set('automagic-direction-label', env('APT_SHOT_DIRECTION')),
-            result: set('automagic-result-label', env('APT_SHOT_RESULT')),
-        };
-        const copy = findActor(box, 'automagic-copy-button');
-        if (copy && env('APT_SHOT_RESULT'))
-            copy.visible = true;
-        console.log(`apt-shot: labels found ${JSON.stringify(found)}`);
-
-        await new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1200, () => {
-            r();
-            return GLib.SOURCE_REMOVE;
-        }));
+        if (env('APT_SHOT_TRANSLATE') === '1') {
+            const button = find(box, a => a instanceof St.Button && a.label === 'Translate selected text');
+            if (!button)
+                throw new Error('no "Translate selected text" button in this edition');
+            button.emit('clicked', 1);
+        }
+        await wait(1200);
+        if (env('APT_SHOT_SCROLL') === '1') {
+            const adjustment = find(box, a => (a.style_class ?? '').includes('automagic-scroll-view')).get_child().vadjustment;
+            adjustment.value = (adjustment.upper - adjustment.page_size) / 2;
+            await wait(500);
+        }
 
         const [x, y, w, h] = this._extents(indicator.menu.actor);
         console.log(`apt-shot: popup extents ${x},${y} ${w}x${h}`);

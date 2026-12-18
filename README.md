@@ -7,7 +7,7 @@ Select text, click the GNOME panel icon, read the DeepL translation.
 
 **Site:** <https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/>
 
-![The translator popup in GNOME Shell 51, with demo text](docs/popup.png)
+![The Plus edition popup in GNOME Shell 51, with demo text](docs/popup.png)
 
 The extension picks the direction for you. Text in another language goes to your main language. Text in your main language goes to the secondary language you choose. It uses your own DeepL API key and keeps it in GNOME Keyring.
 

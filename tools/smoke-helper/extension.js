@@ -28,6 +28,13 @@ const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator@juan-d
 // The two 400 bodies below are DeepL's real wording, seen 2026-12-18 (dev/FACTS.md).
 const NOTE_TOO_LONG = 'Each custom_instruction can only be 300 characters long.';
 const BAD_TARGET = 'Bad request. Reason: Value for \'target_lang\' not supported.';
+const WEBSITE = 'https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/';
+// The language whose style-note row is last on the Style notes page in this run.
+const LAST_NOTE = 'DE';
+// Preferences window width for the test, and where the page tabs sit in its header bar.
+const PREFS_WIDTH = 720;
+const TAB_OFFSET = 60;
+const HEADER_MIDDLE = 24;
 const LONG_TEXT = Array.from({length: 50}, (_, i) =>
     `Línea ${i + 1}: un texto largo para probar que el resultado se desplaza.`).join('\n');
 
@@ -134,12 +141,24 @@ export default class SmokeHelper extends Extension {
         };
 
         const box = indicator.menu.box;
-        const button = label => find(box, a => a instanceof St.Button && a.label === label);
+        // A button shows its text as its label, or as a label inside it next to an icon.
+        const button = label => find(box, a => a instanceof St.Button &&
+            (a.label === label || find(a, c => c instanceof St.Label && c.visible && c.text === label)));
         const text = cls => find(box, byClass(cls))?.text;
         const click = async (label, ms = 1500) => {
             button(label).emit('clicked', 1);
             await wait(ms);
         };
+        const pill = find(box, byClass('automagic-lang-button'));
+        const pillShows = name => pill.visible && pill.accessible_name === `Secondary language: ${name}` &&
+            find(pill, a => a instanceof St.Label)?.text === name;
+        const clickPill = async (ms = 1500) => {
+            pill.emit('clicked', 1);
+            await wait(ms);
+        };
+        const output = () => find(box, byClass('automagic-scroll-view'));
+        const translatorBox = find(box, byClass('automagic-translator-box'));
+        this._checkIcons();
 
         select('Hola mundo, ¿cómo estás?');
         indicator.menu.open();
@@ -148,9 +167,11 @@ export default class SmokeHelper extends Extension {
         this._check('opening the menu reads nothing', reads.length === 0, `reads=${reads.length}`);
         this._check('opening the menu writes nothing', writes.length === 0, `writes=${writes.length}`);
         this._check('translate button labelled', button('Translate selected text'));
-        this._check('hint names selection and DeepL',
-            text('automagic-hint-label') === 'Reads your text selection (the primary clipboard) and sends it to DeepL.');
-        this._check('no copy button before a result', !button('Copy to clipboard')?.visible);
+        this._check('hint names selection, clipboard and DeepL',
+            text('automagic-hint-label') === 'Sends your selection (primary clipboard) to DeepL.', text('automagic-hint-label'));
+        this._check('no copy button before a result', !button('Copy to clipboard')?.mapped);
+        this._check('idle popup: only header, button and hint; output hidden', !output().mapped &&
+            !find(box, byClass('automagic-source-text')).mapped && !pill.mapped);
 
         // The private bus has a fresh, empty secret service.
         await click('Translate selected text', 3000);
@@ -189,7 +210,7 @@ export default class SmokeHelper extends Extension {
             FR: 'note FR',
         }));
         await wait(300);
-        this._check('language button shows Spanish', button('Secondary language: Spanish'));
+        this._check('no result yet: no language pill', !pill.visible);
 
         await click('Translate selected text');
         this._check('foreign text: one request to main language, no note',
@@ -198,7 +219,9 @@ export default class SmokeHelper extends Extension {
         this._check('direction Spanish → English', text('automagic-direction-label') === 'Spanish → English',
             text('automagic-direction-label'));
         this._check('source preview shows sent text', text('automagic-source-text') === 'Hola mundo, ¿cómo estás?');
-        this._check('copy button shown after result', button('Copy to clipboard')?.visible);
+        this._check('copy button shown after result', button('Copy to clipboard')?.mapped);
+        this._check('result in the main language: no language pill', !pill.visible);
+        const shortWidth = translatorBox.width;
         this._check('no clipboard write without a Copy click', writes.length === 0, JSON.stringify(writes));
 
         select('Hello there, friend');
@@ -212,12 +235,23 @@ export default class SmokeHelper extends Extension {
             text('automagic-direction-label'));
         this._check('result shown', text('automagic-result-label') === '[ES] Hello there, friend',
             text('automagic-result-label'));
+        this._check('result in a secondary language: pill shows Spanish, on the direction row',
+            pillShows('Spanish') && pill.mapped &&
+            find(box, byClass('automagic-direction-label')).get_parent() === pill.get_parent(), pill.accessible_name);
+        settings.set_string('available-languages', 'ES');
+        await wait(300);
+        this._check('one secondary language: no language pill', !pill.visible);
+        settings.set_string('available-languages', 'ES,FR,DE');
+        await wait(300);
+        this._check('three secondary languages: language pill shown', pill.visible);
+        settings.set_string('available-languages', 'ES,FR');
+        await wait(300);
 
         const readsBefore = reads.length;
         payloads.length = 0;
-        await click('Secondary language: Spanish', 800);
+        await clickPill(800);
         this._check('cycle changes the language, reads and sends nothing',
-            reads.length === readsBefore && payloads.length === 0 && button('Secondary language: French'),
+            reads.length === readsBefore && payloads.length === 0 && pillShows('French'),
             `reads=${reads.length - readsBefore} ${JSON.stringify(payloads)}`);
         await click('Translate selected text');
         this._check('400 with note: retried without note',
@@ -232,7 +266,8 @@ export default class SmokeHelper extends Extension {
         this._check('Copy click writes the result to CLIPBOARD once',
             writes.length === 1 && writes[0].type === St.ClipboardType.CLIPBOARD &&
             writes[0].text === '[FR] Hello there, friend', JSON.stringify(writes));
-        this._check('copy button says Copied', button('Copied'));
+        this._check('copy button says Copied, with a check icon', button('Copied') &&
+            find(button('Copied'), a => a instanceof St.Icon && a.icon_name === 'object-select-symbolic')?.visible);
 
         select(LONG_TEXT.repeat(2));
         await click('Translate selected text');
@@ -255,6 +290,13 @@ export default class SmokeHelper extends Extension {
             `scrollPref=${scroll.get_preferred_height(scroll.width)} widths=${scroll.width},${label.width}`);
         this._check('long result: full text, not ellipsized',
             label.text === LONG_TEXT && !label.clutter_text.get_layout().is_ellipsized());
+        const source = find(box, byClass('automagic-source-text'));
+        const sourceLayout = source.clutter_text.get_layout();
+        this._check('source preview: at most 2 lines, ellipsized',
+            sourceLayout.get_line_count() <= 2 && sourceLayout.is_ellipsized(),
+            `lines=${sourceLayout.get_line_count()} ellipsized=${sourceLayout.is_ellipsized()} height=${source.height}`);
+        this._check('popup width the same for a short and a long result',
+            shortWidth > 0 && Math.abs(translatorBox.width - shortWidth) < 1, `short=${shortWidth} long=${translatorBox.width}`);
         const [, menuY] = indicator.menu.actor.get_transformed_position();
         const [, menuH] = indicator.menu.actor.get_transformed_size();
         this._check('popup fits on the screen', menuY + menuH <= global.stage.height,
@@ -389,7 +431,6 @@ export default class SmokeHelper extends Extension {
             prefsWindow ? `${prefsWindow.get_wm_class()} "${prefsWindow.get_title()}"` : 'none');
         if (prefsWindow) {
             await wait(2500);
-            await this._screenshot(`${this._out}.prefs.png`, null);
             await this._typeInPrefs(prefsWindow, settings, keyring, usageCalls);
         }
         server.disconnect();
@@ -428,12 +469,16 @@ export default class SmokeHelper extends Extension {
     /**
      * Drive the open Preferences window with a virtual keyboard, as a user
      * would, and check the effect of each step on the real stores: the
-     * private keyring, the settings, and the requests the fake DeepL saw.
+     * private keyring, the settings, the requests the fake DeepL saw and
+     * the links the stand-in browser was asked to open. It also saves a
+     * screenshot of each part of both pages.
      *
-     * The window opens with the key row focused. Shift+Tab walks back from
-     * the end of the page, so the targets are found by walking and checking
-     * their effect, not by a hard-coded count: the number of focus stops
-     * between two widgets differs between libadwaita versions.
+     * The window opens on the General page with the key row focused.
+     * Shift+Tab walks back from the end of the page, so the targets are
+     * found by walking and checking their effect, not by a hard-coded
+     * count: the number of focus stops between two widgets differs between
+     * libadwaita versions. The Style notes page is opened by a pointer
+     * click on its tab.
      *
      * @param {Meta.Window} prefsWindow - the preferences window
      * @param {Gio.Settings} settings - the extension settings
@@ -442,13 +487,17 @@ export default class SmokeHelper extends Extension {
      */
     async _typeInPrefs(prefsWindow, settings, keyring, usageCalls) {
         Main.activateWindow(prefsWindow);
-        await wait(800);
+        // A tall window shows most of a page in one screenshot.
+        const area = Main.layoutManager.getWorkAreaForMonitor(prefsWindow.get_monitor());
+        prefsWindow.move_resize_frame(false, area.x + Math.floor((area.width - PREFS_WIDTH) / 2), area.y, PREFS_WIDTH, area.height);
+        await wait(1500);
         const keyboard = global.stage.context.get_backend().get_default_seat()
             .create_virtual_device(Clutter.InputDeviceType.KEYBOARD_DEVICE);
         const shiftTab = () => this._tap(keyboard, Clutter.KEY_Tab, [Clutter.KEY_Shift_L]);
-        const shot = name => this._screenshot(`${this._out}.${name}.png`, null);
+        const shot = name => this._screenshot(`${this._out}.${name}.png`, prefsWindow.get_compositor_private());
         this._check('preferences window has keyboard focus', global.display.focus_window === prefsWindow,
             String(global.display.focus_window?.get_title()));
+        await shot('prefs-general-top');
 
         // Paste a key over the one the window loaded, then press Enter.
         const typedKey = 'fake-typed-key:fx';
@@ -459,19 +508,31 @@ export default class SmokeHelper extends Extension {
         await wait(300);
         await this._tap(keyboard, Clutter.KEY_Return);
         await wait(1500);
-        await shot('prefs-key-saved');
         const stored = await keyring.lookupApiKey(null);
         this._check('prefs: pasted key and Enter land in the keyring', stored === typedKey, stored);
         // Let the "API key saved" toast go; its close button sits in the focus order.
         await wait(6000);
 
         // The first Shift+Tab from the key row wraps to the last stop of the page,
-        // the Check usage button. Do not press Enter there yet: a press disables the
-        // button, and GTK drops the focus when a focused button is disabled.
-        await shiftTab();
+        // the About links; Check usage comes before them. Enter on a link opens it
+        // in the stand-in browser, which only records the URI.
+        for (let step = 0; step < 10 && usageCalls.length === 0; step++) {
+            await shiftTab();
+            await this._tap(keyboard, Clutter.KEY_Return);
+            await wait(800);
+        }
+        this._check('prefs: Check usage asks DeepL with the key just saved',
+            usageCalls.length === 1 && usageCalls[0] === `DeepL-Auth-Key ${typedKey}`, JSON.stringify(usageCalls));
+        const ext = Main.extensionManager.lookup(UUID);
+        const opened = GLib.file_test(`${this._out}.uris`, GLib.FileTest.EXISTS)
+            ? new TextDecoder().decode(GLib.file_get_contents(`${this._out}.uris`)[1]).trim().split('\n') : [];
+        const links = [`${ext.metadata.url}/issues`, ext.metadata.url, WEBSITE];
+        this._check('prefs: About links open the issues, the source and the website, once each, on Enter',
+            JSON.stringify(opened) === JSON.stringify(links), JSON.stringify(opened));
+        await shot('prefs-general-bottom');
 
         // Walk back to the shortcut button: Enter on it starts capture, Ctrl+Alt+Y sets
-        // the shortcut. Enter on the stops before it (usage row, Clear) is harmless.
+        // the shortcut. Enter on the stops before it (usage row) is harmless.
         const shortcut = () => JSON.stringify(settings.get_strv('translate-shortcut'));
         for (let step = 0; step < 5 && shortcut() === '[]'; step++) {
             await shiftTab();
@@ -481,29 +542,18 @@ export default class SmokeHelper extends Extension {
             await wait(300);
         }
         this._check('prefs: captured shortcut lands in settings', shortcut() === '["<Control><Alt>y"]', shortcut());
-        await shot('prefs-shortcut');
+        await shot('prefs-general-middle');
 
-        // Walk back into the last style note entry. Focus there selects its text, so a
-        // typed letter replaces it. A letter is a safe probe on any other stop; a space
-        // would press a button.
-        const notes = () => settings.get_value('style-notes').deepUnpack();
-        const note = 'Style note typed by the smoke test';
-        for (let step = 0; step < 4 && notes().DE === 'note DE'; step++) {
-            await shiftTab();
-            await this._tap(keyboard, Clutter.KEY_S);
-            await wait(200);
-        }
-        await this._type(keyboard, note.slice(1));
-        await wait(500);
-        this._check('prefs: typed style note lands in settings for the focused language', notes().DE === note,
-            JSON.stringify(notes()));
-        await shot('prefs-note');
-
-        // Walk on back to the "All languages" row, the first of the group. A letter on the
-        // rows between replaces their notes, which nothing below reads.
+        await this._clickPrefsTab(prefsWindow, 1);
+        await shot('prefs-style-notes');
+        // The page switch may already focus the "All languages" row, the first of the
+        // page, so probe before each Tab. Focus there selects its text, so a typed
+        // letter replaces it; a letter is a safe probe on any other stop, where a
+        // space would press a button.
         const allNote = () => settings.get_string('style-note-all');
-        for (let step = 0; step < 6 && allNote() === ''; step++) {
-            await shiftTab();
+        for (let step = 0; step < 8 && allNote() === ''; step++) {
+            if (step > 0)
+                await this._tap(keyboard, Clutter.KEY_Tab);
             await this._tap(keyboard, Clutter.KEY_T);
             await wait(200);
         }
@@ -511,19 +561,56 @@ export default class SmokeHelper extends Extension {
         await this._type(keyboard, typedAll.slice(1));
         await wait(500);
         this._check('prefs: typed "All languages" note lands in settings', allNote() === typedAll, allNote());
-        await shot('prefs-note-all');
 
-        // Walk forward to Check usage; Enter on the stops before it (the note rows,
-        // shortcut row, Set, Clear, usage row) starts nothing that matters now.
-        for (let step = 0; step < 14 && usageCalls.length === 0; step++) {
+        // Tab on to the last language row; a letter on the rows between replaces
+        // their notes, which nothing below reads.
+        const notes = () => settings.get_value('style-notes').deepUnpack();
+        const note = 'Style note typed by the smoke test';
+        for (let step = 0; step < 6 && notes()[LAST_NOTE] === `note ${LAST_NOTE}`; step++) {
             await this._tap(keyboard, Clutter.KEY_Tab);
-            await this._tap(keyboard, Clutter.KEY_Return);
-            await wait(800);
+            await this._tap(keyboard, Clutter.KEY_S);
+            await wait(200);
         }
-        this._check('prefs: Check usage asks DeepL with the key just saved',
-            usageCalls.length === 1 && usageCalls[0] === `DeepL-Auth-Key ${typedKey}`, JSON.stringify(usageCalls));
-        await shot('prefs-usage');
+        await this._type(keyboard, note.slice(1));
+        await wait(500);
+        this._check('prefs: typed style note lands in settings for the last language', notes()[LAST_NOTE] === note,
+            JSON.stringify(notes()));
+        await shot('prefs-style-notes-typed');
         settings.set_strv('translate-shortcut', []);
+    }
+
+    /**
+     * Click a tab of the Preferences window's page switcher with a virtual
+     * pointer. The switcher sits centred in the header bar, one button per
+     * page, so tab 1 of 2 is right of the centre.
+     *
+     * @param {Meta.Window} prefsWindow - the preferences window
+     * @param {number} index - 0 for the first page, 1 for the second
+     */
+    async _clickPrefsTab(prefsWindow, index) {
+        const frame = prefsWindow.get_frame_rect();
+        const x = frame.x + frame.width / 2 + (index === 0 ? -TAB_OFFSET : TAB_OFFSET);
+        const y = frame.y + HEADER_MIDDLE;
+        const pointer = global.stage.context.get_backend().get_default_seat()
+            .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
+        // A new virtual device takes a moment to join the seat, and motion sent
+        // before that is lost (GNOME 49): a click would then land at the screen
+        // corner, on Activities. Move until the shell reports the pointer there.
+        await wait(500);
+        let there = false;
+        for (let attempt = 0; attempt < 20 && !there; attempt++) {
+            pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
+            await wait(150);
+            const [px, py] = global.get_pointer();
+            there = Math.abs(px - x) < 2 && Math.abs(py - y) < 2;
+        }
+        this._check(`pointer reached the prefs tab ${index}`, there, String(global.get_pointer().slice(0, 2)));
+        if (!there)
+            return;
+        pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
+        await wait(60);
+        pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
+        await wait(1000);
     }
 
     /* eslint-enable no-await-in-loop */
@@ -575,6 +662,15 @@ export default class SmokeHelper extends Extension {
     }
 
     /**
+     * Check the theme icons the popup names exist in this GNOME version's theme.
+     */
+    _checkIcons() {
+        const theme = new St.IconTheme();
+        for (const name of ['preferences-system-symbolic', 'media-playlist-repeat-symbolic', 'object-select-symbolic'])
+            this._check(`theme has icon ${name}`, theme.lookup_icon(name, 16, 0) !== null);
+    }
+
+    /**
      * Check the panel icon is the extension's own file and that it drew.
      *
      * @param {Clutter.Actor} indicator - the panel button
@@ -603,7 +699,9 @@ export default class SmokeHelper extends Extension {
             if (actor) {
                 const [x, y] = actor.get_transformed_position();
                 const [w, h] = actor.get_transformed_size();
-                shot.screenshot_area(Math.max(0, x - 16), 0, w + 32, y + h + 16, stream, done);
+                const x0 = Math.max(0, Math.floor(x - 16));
+                const width = Math.min(Math.ceil(w + 32), global.stage.width - x0);
+                shot.screenshot_area(x0, 0, width, Math.min(Math.ceil(y + h + 16), global.stage.height), stream, done);
             } else {
                 shot.screenshot(false, stream, done);
             }

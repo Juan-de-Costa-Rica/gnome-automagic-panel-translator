@@ -2,7 +2,7 @@
   "uuid": "automagic-panel-translator@juan-de-costa-rica",
   "name": "Automagic Panel Translator",
   "description": "Translate selected text with DeepL from the top panel.\n\nOpen the menu and click \"Translate selected text\". Only then does the extension read your current text selection (the primary clipboard) and send it to the DeepL API over the internet, using your own DeepL API key. Opening the menu reads and sends nothing.\n\n* Clipboard: reads the primary selection only on that click, or on a keyboard shortcut you set yourself (none by default). Writes the translation to the clipboard only when you click \"Copy to clipboard\".\n* Network: sends the selected text, and your style notes (for all languages and for the target language) if you wrote any, to DeepL (api.deepl.com or api-free.deepl.com). Preferences contact DeepL only when you click \"Check usage\".\n* Your API key is stored in GNOME Keyring.\n* Smart direction: foreign text goes to your main language; text in your main language goes to your chosen secondary language.",
-  "version-name": "1.4.1",
+  "version-name": "1.4.2",
   "shell-version": [
     "48",
     "49",

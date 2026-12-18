@@ -77,6 +77,16 @@ if [ "$FULL" = 1 ]; then
   ENABLED="$ENABLED, \"$HELPER\""
 fi
 ENABLED="[$ENABLED]"
+
+# Links opened from Preferences go to a stand-in browser that only appends
+# the URI to checks.json.uris, so no real browser or profile is touched.
+mkdir -p "$T/data/applications"
+printf '#!/bin/sh\necho "$1" >> "%s"\n' "$T/checks.json.uris" >"$T/uri-sink.sh"
+chmod +x "$T/uri-sink.sh"
+printf '[Desktop Entry]\nType=Application\nName=URI sink\nExec=%s %%u\nMimeType=x-scheme-handler/http;x-scheme-handler/https;\nNoDisplay=true\n' \
+  "$T/uri-sink.sh" >"$T/data/applications/apt-uri-sink.desktop"
+printf '[Default Applications]\nx-scheme-handler/http=apt-uri-sink.desktop\nx-scheme-handler/https=apt-uri-sink.desktop\n' \
+  >"$T/config/mimeapps.list"
 [ "$FULL" = 1 ] && HELPER_NOTE="with helper $(basename "$HELPER_SRC")" || HELPER_NOTE="load only"
 echo "== testing $UUID, $HELPER_NOTE${OTHERS:+, also enabled:$OTHERS}"
 

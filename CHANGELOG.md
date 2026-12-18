@@ -5,6 +5,21 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.4.2] - 2026-12-18
+
+A calmer popup and tidier Preferences. What the extension reads and sends has not changed.
+
+### Changed
+- **Popup layout:** one width (420 px) whatever the text, and one spacing rhythm (12 px between sections, 6 px between rows). The title is smaller and lighter. Before the first click the popup shows only the title, the "Translate selected text" button and one hint line: "Sends your selection (primary clipboard) to DeepL." The rest appears with the first result or message.
+- **Source preview:** at most two lines, cut with an ellipsis. The full text is still sent.
+- **Language pill:** the secondary language moved from a lone "Secondary language: …" line to a small pill with a cycle icon, on the same row as "English → Spanish". It shows only when the result went into a secondary language and there is more than one to choose from.
+- **Copy button:** a compact "Copy to clipboard" pill, right-aligned; after a copy it says "Copied" with a check.
+- **Preferences:** two pages, "General" and "Style notes". The shortcut row shows the keys as a compact label with an icon button to clear it. Shorter subtitles. A new "About" group shows the version and opens the website, the source code and the issue tracker when you click a row. "Check usage" stays clickable while a check runs, so keyboard focus is not lost; a second click during a check does nothing.
+
+### Added
+- Smoke checks for the new layout: idle popup, pill hidden for a result in the main language or with one secondary language and shown with three, preview at most two lines, same popup width for short and long results, the theme icons the popup uses on GNOME 48 to 51, and the About links (opened in a stand-in browser that only records the address).
+- `tools/screenshot.sh` drives the real popup of either edition with a fake DeepL client, for any state: idle, result, long result, nothing selected, several languages, light or dark.
+
 ## [1.4.1] - 2026-12-18
 
 A sturdier 1.4.0 for people who install it fresh. What the extension reads and sends has not changed.
