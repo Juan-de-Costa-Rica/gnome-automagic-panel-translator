@@ -2,6 +2,8 @@
 
 Select text, click the GNOME panel icon, read the DeepL translation.
 
+> **You are on the `plus` branch: Automagic Panel Translator Plus.** This edition reads your text selection and sends it to DeepL as soon as you open its menu or press its shortcut (Super+T by default), with no extra click. It can also copy results to the clipboard at once, fall back to the clipboard when nothing is selected, and translate again when you change the language. Preferences, group **Automatic actions**, turns each of these on or off. Moving from the standard edition? `tools/migrate-settings-to-plus.sh` copies your settings; your DeepL key is shared already.
+
 [![License: GPL-2.0-or-later](https://img.shields.io/badge/license-GPL--2.0--or--later-green)](LICENSE)
 [![GNOME Shell 48 to 51](https://img.shields.io/badge/GNOME%20Shell-48%20to%2051-blue)](https://www.gnome.org/)
 
