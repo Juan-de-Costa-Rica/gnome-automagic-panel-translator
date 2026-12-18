@@ -56,7 +56,7 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 | Keyboard shortcut | off by default; the user sets one in prefs, whose label says it sends the selection to DeepL | Super+T by default |
 | Copy result | a "Copy to clipboard" button | same button, plus auto-copy toggles (to main language, to secondary language) |
 | Close after shortcut + copy | no | optional toggle, off by default |
-| Language cycle | changes the target; translates again only if the user already clicked Translate for this text | translates again at once |
+| Language cycle | changes the target only; the next Translate click uses it | translates again at once |
 | Quota display in prefs | on a "Check usage" button click | same |
 | Style notes | one optional note per language, sent as a DeepL custom instruction | same |
 | Long results | scroll inside a 300 px area | same |
@@ -85,11 +85,17 @@ GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
 - **Key read per request.** The shell reads the key from the keyring on
   each Translate click, so a key changed in Preferences works without a
   restart and no retry-on-403 hack is needed.
-- **Language cycle resend.** Cycling resends text only when the result on
-  screen went to the secondary language; for a result in the main language
-  the secondary choice does not change the result.
-- **Shortcut capture** needs a modifier, so a plain letter can never steal
-  typing. Escape cancels; "Clear" empties it.
+- **No resend on language cycle.** The first build resent the shown text
+  when the language changed. The review before landing found that a
+  reviewer would see a send behind a label that does not say so (review
+  67908.3), so in `main` the language button only changes the target.
+  Plus keeps the instant resend.
+- **Shortcut capture** needs Ctrl, Alt or Super, so neither a plain letter
+  nor Shift plus a letter can steal typing. Escape or leaving the button
+  cancels; "Clear" empties it.
+- **Secondary slots.** Slot 1 has no "None", so there is always one
+  secondary language. `available-languages` keeps empty slots as empty
+  entries ("ES,,FR"), so each row reopens where it was.
 - **Translator boundary.** `lib/translator.js` exposes
   `translate(text, sourceLang, targetLang, {formality, styleNote, cancellable})`
   returning `{text, detectedSourceLang, styleNoteSkipped}`, so Plus can put a

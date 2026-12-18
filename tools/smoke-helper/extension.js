@@ -207,10 +207,11 @@ export default class SmokeHelper extends Extension {
 
         const readsBefore = reads.length;
         payloads.length = 0;
-        await click('Secondary language: Spanish');
-        this._check('cycle resends the same text, reads no new selection',
-            reads.length === readsBefore && payloads.some(p => p.target_lang === 'FR'),
+        await click('Secondary language: Spanish', 800);
+        this._check('cycle changes the language, reads and sends nothing',
+            reads.length === readsBefore && payloads.length === 0 && button('Secondary language: French'),
             `reads=${reads.length - readsBefore} ${JSON.stringify(payloads)}`);
+        await click('Translate selected text');
         this._check('400 with note: retried without note',
             payloads.length === 3 && payloads[1].custom_instructions?.[0] === 'note FR' && !payloads[2].custom_instructions,
             JSON.stringify(payloads));

@@ -15,7 +15,8 @@ The extensions.gnome.org edition. Nothing is read or sent until you ask.
 - **Copy:** a "Copy to clipboard" button. Auto-copy and click-to-copy on the result are gone.
 - **Usage:** Preferences contact DeepL only when you click "Check usage".
 - **API key:** saved to GNOME Keyring when you press the row's apply button or Enter, with a confirmation toast. An empty key removes it. A key changed in Preferences works without a restart.
-- **Language cycle:** clicking "Secondary language" translates again only when the result on screen went to the secondary language.
+- **Language cycle:** clicking "Secondary language" only changes the target language; it sends nothing. The next "Translate selected text" click uses it.
+- **Preferences:** "Secondary language 1" is always set; empty slots keep their place. A shortcut needs Ctrl, Alt or Super.
 - **Requests:** DeepL requests use JSON bodies, header auth and a 30 second timeout.
 - **Code:** the panel UI moved to `indicator.js`; `translator.js` moved to `lib/`. No objects at import time; `disable()` destroys everything.
 

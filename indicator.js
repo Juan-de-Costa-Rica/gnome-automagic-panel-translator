@@ -13,7 +13,6 @@
 
 import Clutter from 'gi://Clutter';
 import Gio from 'gi://Gio';
-import GLib from 'gi://GLib';
 import GObject from 'gi://GObject';
 import Meta from 'gi://Meta';
 import Pango from 'gi://Pango';
@@ -45,7 +44,7 @@ function cleanSelection(text) {
         return '';
     return text
         // eslint-disable-next-line no-control-regex
-        .replace(/[￼\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
+        .replace(/[\uFFFC\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '')
         .split('\n')
         .filter(line => /[\p{L}\p{N}]/u.test(line))
         .join('\n')
@@ -68,8 +67,6 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._settings = extension.getSettings();
         this._cancellable = new Gio.Cancellable();
         this._translator = null;
-        this._sentText = '';
-        this._resultIsSecondary = false;
 
         this.add_child(new St.Icon({
             icon_name: 'accessories-character-map-symbolic',
@@ -232,9 +229,8 @@ class TranslatorIndicator extends PanelMenu.Button {
             if (selection) {
                 this._translate(selection, cancellable);
             } else {
-                this._sentText = '';
                 this._sourceLabel.visible = false;
-                this._showStatus(_('No text selected. Select some text, then click Translate.'));
+                this._showStatus(_('No text to translate. Select some text, then click Translate.'));
             }
         });
     }
@@ -248,7 +244,6 @@ class TranslatorIndicator extends PanelMenu.Button {
      * @param {Gio.Cancellable} cancellable - from _renewCancellable()
      */
     async _translate(text, cancellable) {
-        this._sentText = text;
         this._sourceLabel.text = text.length > PREVIEW_LENGTH ? `${text.slice(0, PREVIEW_LENGTH)}…` : text;
         this._sourceLabel.visible = true;
         this._showStatus(_('Translating…'));
@@ -272,7 +267,6 @@ class TranslatorIndicator extends PanelMenu.Button {
                 result = await translator.translate(text, null, target, options(target));
             }
 
-            this._resultIsSecondary = target !== mainLanguage;
             this._directionLabel.text = `${getLanguageName(result.detectedSourceLang)} → ${getLanguageName(target)}`;
             this._noteHint.text = _('Style note not supported for %s; translated without it.').format(getLanguageName(target));
             this._noteHint.visible = result.styleNoteSkipped;
@@ -280,7 +274,8 @@ class TranslatorIndicator extends PanelMenu.Button {
             this._copyButton.label = _('Copy to clipboard');
             this._copyButton.visible = true;
         } catch (error) {
-            if (error instanceof GLib.Error && error.matches(Gio.IOErrorEnum, Gio.IOErrorEnum.CANCELLED))
+            // A cancelled request may fail in other ways too, such as a client replaced after a key change.
+            if (cancellable.is_cancelled())
                 return;
             this._showStatus(_('Error: %s').format(error.message));
         }
@@ -323,7 +318,6 @@ class TranslatorIndicator extends PanelMenu.Button {
      * @param {string} message - the text to show
      */
     _showStatus(message) {
-        this._resultIsSecondary = false;
         this._directionLabel.text = '';
         this._noteHint.visible = false;
         this._resultLabel.text = message;
@@ -346,7 +340,7 @@ class TranslatorIndicator extends PanelMenu.Button {
             .split(',')
             .map(code => code.trim())
             .filter(isValidLanguage);
-        return codes.length > 0 ? codes : ['ES'];
+        return codes.length > 0 ? [...new Set(codes)] : ['ES'];
     }
 
     /**
@@ -365,9 +359,8 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Move to the next secondary language. When the result on screen went to
-     * the secondary language, translate the same text again into the new
-     * one: the user already chose to send that text.
+     * Move to the next secondary language. Sends nothing: the next click on
+     * "Translate selected text" uses it.
      */
     _cycleSecondaryLanguage() {
         const codes = this._secondaryLanguages();
@@ -375,8 +368,5 @@ class TranslatorIndicator extends PanelMenu.Button {
             return;
         const next = codes[(codes.indexOf(this._secondaryLanguage()) + 1) % codes.length];
         this._settings.set_string('last-used-language', next);
-
-        if (this._resultIsSecondary && this._sentText)
-            this._translate(this._sentText, this._renewCancellable());
     }
 });

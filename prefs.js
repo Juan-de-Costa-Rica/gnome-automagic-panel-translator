@@ -23,6 +23,7 @@ import {DeepLTranslator, MAX_STYLE_NOTE_LENGTH} from './lib/translator.js';
 const SHORTCUT_KEY = 'translate-shortcut';
 const SECONDARY_SLOTS = 3;
 const FORMALITY_VALUES = ['default', 'prefer_more', 'prefer_less'];
+const COMMAND_MODIFIERS = Gdk.ModifierType.CONTROL_MASK | Gdk.ModifierType.ALT_MASK | Gdk.ModifierType.SUPER_MASK;
 
 /**
  * @param {Error} error - any error
@@ -82,6 +83,8 @@ function buildApiGroup(window, cancellable) {
     group.add(keyRow);
 
     lookupApiKey(cancellable).then(apiKey => {
+        if (keyRow.text !== '')
+            return;
         // Setting the text shows the apply button; hide it so the loaded key does not look unsaved.
         keyRow.show_apply_button = false;
         keyRow.text = apiKey;
@@ -143,25 +146,27 @@ function buildLanguageGroup(settings) {
         title: _('Main language'),
         model: Gtk.StringList.new(names),
     });
-    mainRow.selected = Math.max(0, codes.indexOf(settings.get_string('main-language')));
+    const mainIndex = codes.indexOf(settings.get_string('main-language'));
+    mainRow.selected = mainIndex >= 0 ? mainIndex : codes.indexOf('EN');
     mainRow.connect('notify::selected', () => settings.set_string('main-language', codes[mainRow.selected]));
     group.add(mainRow);
 
-    const slotCodes = ['', ...codes];
-    const slotNames = [_('None'), ...names];
+    // Slot 1 has no "None", so there is always one secondary language. Empty
+    // slots stay as empty entries ("ES,,FR") so each row reopens where it was.
     const saved = settings.get_string('available-languages').split(',').map(code => code.trim());
-    const slotRows = [];
+    const slots = [];
     for (let i = 0; i < SECONDARY_SLOTS; i++) {
+        const slotCodes = i === 0 ? codes : ['', ...codes];
         const row = new Adw.ComboRow({
             title: _('Secondary language %d').format(i + 1),
-            model: Gtk.StringList.new(slotNames),
+            model: Gtk.StringList.new(i === 0 ? names : [_('None'), ...names]),
         });
         row.selected = Math.max(0, slotCodes.indexOf(saved[i] ?? ''));
         row.connect('notify::selected', () => {
-            const chosen = slotRows.map(slotRow => slotCodes[slotRow.selected]).filter(code => code);
-            settings.set_string('available-languages', chosen.join(','));
+            settings.set_string('available-languages',
+                slots.map(slot => slot.codes[slot.row.selected]).join(','));
         });
-        slotRows.push(row);
+        slots.push({row, codes: slotCodes});
         group.add(row);
     }
 
@@ -232,9 +237,11 @@ function buildStyleNoteRow(settings, code) {
         css_classes: ['dim-label', 'caption'],
         valign: Gtk.Align.CENTER,
     });
+    // Count code points, not UTF-16 units, so an emoji counts as one.
     const updateCounter = () => {
-        counter.label = `${row.text.length}/${MAX_STYLE_NOTE_LENGTH}`;
-        if (row.text.length > MAX_STYLE_NOTE_LENGTH)
+        const length = [...row.text].length;
+        counter.label = `${length}/${MAX_STYLE_NOTE_LENGTH}`;
+        if (length > MAX_STYLE_NOTE_LENGTH)
             counter.add_css_class('error');
         else
             counter.remove_css_class('error');
@@ -245,7 +252,7 @@ function buildStyleNoteRow(settings, code) {
     row.connect('changed', () => {
         updateCounter();
         const notes = settings.get_value('style-notes').deepUnpack();
-        const note = row.text.trim().slice(0, MAX_STYLE_NOTE_LENGTH);
+        const note = [...row.text.trim()].slice(0, MAX_STYLE_NOTE_LENGTH).join('');
         if (note)
             notes[code] = note;
         else
@@ -257,8 +264,8 @@ function buildStyleNoteRow(settings, code) {
 
 /**
  * Build the shortcut group. A click on the shortcut button starts capture;
- * the next key press with a modifier becomes the shortcut, Escape cancels.
- * The shortcut is empty by default.
+ * the next key press with Ctrl, Alt or Super becomes the shortcut. Escape or
+ * moving focus away cancels. The shortcut is empty by default.
  *
  * @param {Gio.Settings} settings - the extension settings
  * @returns {Adw.PreferencesGroup}
@@ -306,14 +313,22 @@ function buildShortcutGroup(settings) {
             stopCapture();
             return Gdk.EVENT_STOP;
         }
-        // A plain key would steal normal typing, so wait for one with a modifier.
-        if (modifiers === 0 || !Gtk.accelerator_valid(keyval, modifiers))
-            return Gdk.EVENT_STOP;
+        // A key without Ctrl, Alt or Super would steal normal typing; let it
+        // through, so Tab still moves focus.
+        if (!(modifiers & COMMAND_MODIFIERS) || !Gtk.accelerator_valid(keyval, modifiers))
+            return Gdk.EVENT_PROPAGATE;
         settings.set_strv(SHORTCUT_KEY, [Gtk.accelerator_name(keyval, modifiers)]);
         stopCapture();
         return Gdk.EVENT_STOP;
     });
     setButton.add_controller(keyController);
+
+    const focusController = new Gtk.EventControllerFocus();
+    focusController.connect('leave', () => {
+        if (capturing)
+            stopCapture();
+    });
+    setButton.add_controller(focusController);
 
     clearButton.connect('clicked', () => {
         settings.set_strv(SHORTCUT_KEY, []);
