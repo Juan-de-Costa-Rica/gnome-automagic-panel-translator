@@ -136,20 +136,10 @@ footer p { margin: 0 auto; }
 .footer-links a { color: var(--accent); text-decoration: none; }
 .footer-links a:hover { text-decoration: underline; }
 
-/* Popup mock. Drawn in HTML and CSS. It stays dark in both colour schemes, like the shell. */
+/* Popup screenshot */
 .shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
 .shot figcaption { color: var(--text-dim); font-size: 0.8rem; margin-top: 0.6rem; }
-.gnome { background: #0b0b0b; border: 1px solid var(--border); border-radius: 12px; padding: 0 0 1.1rem; overflow: hidden; color: #fff; font-size: 0.9rem; line-height: 1.4; box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
-.gnome .bar { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 0.3rem 0.9rem; font-size: 0.85rem; font-weight: 600; }
-.gnome .bar .icon { background: rgba(255,255,255,0.18); border-radius: 99px; padding: 0.05rem 0.7rem; }
-.gnome .menu { background: #2e2e32; border: 1px solid #1c1c1f; border-radius: 14px; margin: 0.5rem 0.9rem 0 auto; width: min(calc(100% - 1.8rem), 22rem); padding: 0.8rem; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
-.gnome .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
-.gnome .head b { font-weight: 800; }
-.gnome .gear { width: 1rem; height: 1rem; border: 3px dotted rgba(255,255,255,0.75); border-radius: 50%; }
-.gnome .src { border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04); border-radius: 8px; padding: 0.5rem 0.6rem; color: rgba(255,255,255,0.75); font-style: italic; margin-bottom: 0.5rem; }
-.gnome .row { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; color: rgba(255,255,255,0.55); font-size: 0.82rem; margin-bottom: 0.3rem; }
-.gnome .res { background: rgba(255,255,255,0.07); border-radius: 8px; padding: 0.6rem; min-height: 3.2rem; }
-.gnome .copy { margin-top: 0.6rem; display: inline-block; background: #3584e4; border-radius: 8px; padding: 0.3rem 0.8rem; font-weight: 600; }
 
 @media (max-width: 40rem) {
   section { padding: 3rem 0; }
@@ -192,17 +182,8 @@ footer p { margin: 0 auto; }
       </div>
 
       <figure class="shot">
-        <div class="gnome" role="img" aria-label="Mock-up of the translator popup under the GNOME top bar. It shows a Spanish sentence, the direction Spanish to English, and the English translation.">
-          <div class="bar"><span>Activities</span><span>Fri 18 Dec</span><span class="icon">A→B</span></div>
-          <div class="menu">
-            <div class="head"><b>Automagic Panel Translator</b><span class="gear"></span></div>
-            <div class="src">&ldquo;&iquest;D&oacute;nde queda la parada de autob&uacute;s?&rdquo;</div>
-            <div class="row"><span>Spanish &rarr; English</span><span>Secondary language: French</span></div>
-            <div class="res">Where is the bus stop?</div>
-            <span class="copy">Copy to clipboard</span>
-          </div>
-        </div>
-        <figcaption>Placeholder mock-up, drawn in CSS. Not a real screenshot.</figcaption>
+        <img src="popup.png" width="522" height="378" alt="The translator popup under the GNOME top bar. A Translate selected text button, the Spanish sentence that was sent, the direction Spanish to English, the English result and a Copy to clipboard button.">
+        <figcaption>The standard edition popup in GNOME Shell 51. The text is demo text set by a script, not a live DeepL result.</figcaption>
       </figure>
     </div>
   </div>

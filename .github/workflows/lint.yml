@@ -23,9 +23,14 @@ jobs:
           node-version: '22'
 
       # The repo has no package.json on purpose: the extension zip has no
-      # Node code. Install ESLint on the runner only.
-      - name: Install ESLint
-        run: npm install --no-save --no-package-lock --no-audit --no-fund eslint@10.17.0 @eslint/js@10.0.1
+      # Node code. Install ESLint on the runner only. eslint-config-gnome is
+      # not on npm, so it comes from GNOME's GitLab at a pinned commit. It
+      # does not work with ESLint 10, so ESLint stays on 9.
+      - name: Install ESLint and the GNOME rules
+        run: >
+          npm install --no-save --no-package-lock --no-audit --no-fund
+          eslint@9.39.5 @eslint/config-helpers@0.7.0
+          "git+https://gitlab.gnome.org/World/javascript/eslint-config-gnome.git#c479d059e8d9ea99c3b53c2ea43abf7fdb05eb51"
 
       - name: Run ESLint
         run: npx --no-install eslint .
