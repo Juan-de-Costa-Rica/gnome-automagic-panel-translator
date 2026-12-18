@@ -11,34 +11,75 @@
 # headless shell and screenshots it. Prints the checks, every log line that
 # names the extension or a JS error, and the extension state.
 #
-# Usage: tools/smoke-headless.sh path/to/extension.zip [--load-only] [seconds]
+# The tested extension's uuid comes from the zip's metadata.json, so the same
+# script tests either edition. --with OTHER.zip (repeatable) installs and
+# enables more extensions next to it, to prove they do not clash; their state
+# is printed and must be ACTIVE too. The helper gets the uuid in
+# APT_SMOKE_UUID. A uuid ending in "-plus@..." uses tools/smoke-helper-plus
+# when that folder exists (branch plus), else tools/smoke-helper.
+#
+# Usage: tools/smoke-headless.sh path/to/extension.zip [--load-only] [--with OTHER.zip]... [seconds]
 # Run it where gnome-shell is installed (bluefin), not on the chepe box.
-# Exit: 0 when the extension is ACTIVE, the log has no JS error and every
+# Exit: 0 when every extension is ACTIVE, the log has no JS error and every
 # helper check passed; 1 otherwise.
 set -u
 
+TOOLS=$(cd "$(dirname "$0")" && pwd)
 ZIP=$(readlink -f "$1")
 shift
 FULL=1
-if [ "${1:-}" = "--load-only" ]; then FULL=0; shift; fi
-SECS=${1:-12}
-UUID=automagic-panel-translator@juan-de-costa-rica
+SECS=12
+WITH=()
+while [ $# -gt 0 ]; do
+  case "$1" in
+    --load-only) FULL=0 ;;
+    --with) [ -f "${2:-}" ] || { echo "--with needs a zip file" >&2; exit 1; }
+            WITH+=("$(readlink -f "$2")"); shift ;;
+    *) SECS=$1 ;;
+  esac
+  shift
+done
+
+# Print the uuid in a zip's metadata.json.
+zip_uuid() {
+  python3 -I -c 'import json, sys, zipfile; print(json.loads(zipfile.ZipFile(sys.argv[1]).read("metadata.json"))["uuid"])' "$1"
+}
+
+UUID=$(zip_uuid "$ZIP") || exit 1
 HELPER=apt-smoke-helper@tools.invalid
-HELPER_SRC=$(cd "$(dirname "$0")" && pwd)/smoke-helper
+HELPER_SRC=$TOOLS/smoke-helper
+case "$UUID" in *-plus@*) [ -d "$TOOLS/smoke-helper-plus" ] && HELPER_SRC=$TOOLS/smoke-helper-plus ;; esac
 T=$(mktemp -d /tmp/apt-smoke.XXXXXX)
 EXT_DIR="$T/data/gnome-shell/extensions"
-mkdir -p "$EXT_DIR/$UUID" "$T/config" "$T/run" "$T/cache"
+mkdir -p "$T/config" "$T/run" "$T/cache"
 chmod 700 "$T/run"
-(cd "$EXT_DIR/$UUID" && unzip -q "$ZIP" && glib-compile-schemas --strict schemas) || exit 1
-ENABLED="[\"$UUID\"]"
+
+# Unpack a zip into its uuid folder and compile its schemas.
+install_zip() {
+  mkdir -p "$EXT_DIR/$2" && (cd "$EXT_DIR/$2" && unzip -q "$1" && glib-compile-schemas --strict schemas)
+}
+
+install_zip "$ZIP" "$UUID" || exit 1
+ENABLED="\"$UUID\""
+OTHERS=""
+for Z in "${WITH[@]}"; do
+  U=$(zip_uuid "$Z") || exit 1
+  case " $UUID $OTHERS " in *" $U "*) echo "$U given twice" >&2; exit 1 ;; esac
+  install_zip "$Z" "$U" || exit 1
+  ENABLED="$ENABLED, \"$U\""
+  OTHERS="$OTHERS $U"
+done
 if [ "$FULL" = 1 ]; then
   mkdir -p "$EXT_DIR/$HELPER"
   cp "$HELPER_SRC"/metadata.json "$HELPER_SRC"/extension.js "$EXT_DIR/$HELPER/"
-  ENABLED="[\"$UUID\", \"$HELPER\"]"
+  ENABLED="$ENABLED, \"$HELPER\""
 fi
+ENABLED="[$ENABLED]"
+[ "$FULL" = 1 ] && HELPER_NOTE="with helper $(basename "$HELPER_SRC")" || HELPER_NOTE="load only"
+echo "== testing $UUID, $HELPER_NOTE${OTHERS:+, also enabled:$OTHERS}"
 
 export XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run"
-export APT_SMOKE_OUT="$T/checks.json" ENABLED SECS FULL UUID T
+export APT_SMOKE_OUT="$T/checks.json" APT_SMOKE_UUID="$UUID" ENABLED SECS FULL UUID OTHERS T
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 
 # Everything on the private bus, the prefs app included, logs to session.log.
@@ -62,8 +103,10 @@ dbus-run-session -- bash -c '
     WAYLAND_DISPLAY=apt-smoke gnome-extensions prefs "$UUID"
     for i in $(seq 1 40); do [ -e "$APT_SMOKE_OUT.done" ] && break; sleep 1; done
   fi
-  gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
-    --method org.gnome.Shell.Extensions.GetExtensionInfo "$UUID" >"$T/info.txt" 2>&1
+  for U in $UUID $OTHERS; do
+    gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \
+      --method org.gnome.Shell.Extensions.GetExtensionInfo "$U" >"$T/info-$U.txt" 2>&1
+  done
   kill $PID; wait $PID 2>/dev/null
 ' >"$T/session.log" 2>&1
 
@@ -89,8 +132,11 @@ grep -h -i -E "automagic|apt-smoke: FAIL|JS ERROR|JS WARNING|TypeError|SyntaxErr
 if grep -q -E "JS ERROR|TypeError|SyntaxError|ReferenceError|Gjs-CRITICAL" "$T/shell.log" "$T/session.log"; then OK=0; fi
 echo "== extension info"
 # state 1 is ACTIVE (ENABLED on older shells); 3 ERROR, 4 OUT_OF_DATE.
-STATE=$(grep -oE "'state': <[0-9.]+>" "$T/info.txt" | grep -oE "[0-9]+" | head -1)
-grep -oE "'(state|error)': <[^>]*>" "$T/info.txt"
-echo "state=$STATE work=$T"
-[ "$STATE" = "1" ] || OK=0
+for U in $UUID $OTHERS; do
+  STATE=$(grep -oE "'state': <[0-9.]+>" "$T/info-$U.txt" | grep -oE "[0-9]+" | head -1)
+  grep -oE "'(state|error)': <[^>]*>" "$T/info-$U.txt"
+  echo "$U state=$STATE"
+  [ "$STATE" = "1" ] || OK=0
+done
+echo "work=$T"
 [ "$OK" = 1 ]

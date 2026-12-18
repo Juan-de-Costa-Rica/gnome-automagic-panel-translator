@@ -24,7 +24,7 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const UUID = 'automagic-panel-translator@juan-de-costa-rica';
+const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator@juan-de-costa-rica';
 const LONG_TEXT = Array.from({length: 50}, (_, i) =>
     `Línea ${i + 1}: un texto largo para probar que el resultado se desplaza.`).join('\n');
 

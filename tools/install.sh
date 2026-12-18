@@ -12,5 +12,6 @@ TMP=$(mktemp -d)
 trap 'rm -r "$TMP"' EXIT
 ZIP=$("$(dirname "$0")/package.sh" "$TMP" | tail -n 1)
 gnome-extensions install --force "$ZIP"
+UUID=$(python3 -I -c 'import json, sys, zipfile; print(json.loads(zipfile.ZipFile(sys.argv[1]).read("metadata.json"))["uuid"])' "$ZIP")
 echo "Installed $(basename "$ZIP"). Log out and back in, then run:"
-echo "  gnome-extensions enable automagic-panel-translator@juan-de-costa-rica"
+echo "  gnome-extensions enable $UUID"
