@@ -7,7 +7,8 @@
  * DeepL at once, as do the shortcut and the "Translate selected text"
  * button. Reopening it on the same selection, with the same settings, shows
  * the result again without a new request. With auto-copy on for the
- * direction, a fresh result goes to the clipboard at once.
+ * direction, a fresh result goes to the clipboard at once. With the
+ * clipboard fallback on, an empty selection makes it read the clipboard.
  * The indicator owns its keybinding, its DeepL client and its cancellable,
  * and destroy() releases all three.
  */
@@ -228,25 +229,33 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Read the PRIMARY selection, then translate it. Runs on menu open, on
-     * the Translate button and on the shortcut.
+     * Read the PRIMARY selection, then translate it. When it is empty and
+     * the clipboard fallback is on, read CLIPBOARD instead. Runs on menu
+     * open, on the Translate button and on the shortcut.
      *
      * @param {object} [options] - passed on to _translate()
      */
     _translateSelection(options = {}) {
         const cancellable = this._renewCancellable();
-        St.Clipboard.get_default().get_text(St.ClipboardType.PRIMARY, (_clipboard, text) => {
+        const clipboard = St.Clipboard.get_default();
+        const onText = (type, text) => {
             // The popup may have been destroyed, or a newer click made, while the shell read the selection.
             if (cancellable.is_cancelled())
                 return;
-            const selection = cleanSelection(text);
+            let selection = cleanSelection(text);
+            // A copied result read back would be translated back; treat it as nothing.
+            if (type === St.ClipboardType.CLIPBOARD && selection === this._resultLabel.text)
+                selection = '';
             if (selection) {
                 this._translate(selection, cancellable, options);
+            } else if (type === St.ClipboardType.PRIMARY && this._settings.get_boolean('clipboard-fallback')) {
+                clipboard.get_text(St.ClipboardType.CLIPBOARD, (_clipboard, copied) => onText(St.ClipboardType.CLIPBOARD, copied));
             } else {
                 this._sourceLabel.visible = false;
                 this._showStatus(_('No text to translate. Select some text, then click Translate.'));
             }
-        });
+        };
+        clipboard.get_text(St.ClipboardType.PRIMARY, (_clipboard, text) => onText(St.ClipboardType.PRIMARY, text));
     }
 
     /**

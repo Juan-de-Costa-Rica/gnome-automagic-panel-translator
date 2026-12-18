@@ -55,5 +55,11 @@
       <description>Write the result to the clipboard at once when main-language text was translated into a secondary language.</description>
     </key>
 
+    <key name="clipboard-fallback" type="b">
+      <default>false</default>
+      <summary>Use the clipboard when nothing is selected</summary>
+      <description>When the text selection is empty, read the clipboard and send it to DeepL instead. Skipped when the clipboard holds the result shown in the popup.</description>
+    </key>
+
   </schema>
 </schemalist>
