@@ -1,17 +1,17 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 
 /**
- * Test helper for the Plus edition, never shipped: tools/package.sh leaves
- * tools/ out. tools/smoke-headless.sh picks it for a "-plus@" uuid.
+ * Test helper for the main edition, never shipped: tools/package.sh leaves
+ * tools/ out. tools/smoke-headless.sh picks it for any uuid but "-ctt@".
  *
- * It drives the real Plus popup the way a user would and records each check
+ * It drives the real popup of the main edition the way a user would and records each check
  * in APT_SMOKE_OUT (JSON): translate on open, reuse on reopen, auto-copy per
  * direction, the language cycle resend, the clipboard fallback, Super+T by
  * default and close after the shortcut copies. DeepL is faked by a
  * Soup.Server on 127.0.0.1 and the key goes through the real keyring code
- * into the private secret service. When the EGO edition is enabled too
+ * into the private secret service. When the CTT Edition is enabled too
  * (--with), it checks that both run side by side: two indicators, separate
- * shortcuts, one shared key, and the EGO popup still reads nothing on open.
+ * shortcuts, one shared key, and the CTT popup still reads nothing on open.
  * Its DeepL client is pointed at the fake too, so no text leaves the machine.
  */
 
@@ -25,13 +25,14 @@ import St from 'gi://St';
 import * as Main from 'resource:///org/gnome/shell/ui/main.js';
 import {Extension} from 'resource:///org/gnome/shell/extensions/extension.js';
 
-const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator-plus@juan-de-costa-rica';
-const EGO_UUID = 'automagic-panel-translator@juan-de-costa-rica';
+const UUID = GLib.getenv('APT_SMOKE_UUID') ?? 'automagic-panel-translator@juan-de-costa-rica';
+const CTT_UUID = 'automagic-panel-translator-ctt@juan-de-costa-rica';
 const ACTIVE = 1;
-// The two 400 bodies below are DeepL's real wording, seen 2026-12-18 (dev/FACTS.md).
+// The two 400 bodies below are DeepL's real wording, seen from the real API 2026-12-18.
 const NOTE_TOO_LONG = 'Each custom_instruction can only be 300 characters long.';
 const BAD_TARGET = 'Bad request. Reason: Value for \'target_lang\' not supported.';
 const WEBSITE = 'https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/';
+const ISSUES = 'https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/issues';
 // The language whose style-note row is last on the Style notes page in this run.
 const LAST_NOTE = 'FR';
 // Preferences window width for the test.
@@ -69,9 +70,9 @@ function find(actor, test) {
 const byClass = cls => actor => (actor.style_class ?? '').split(' ').includes(cls);
 
 /**
- * Drives the Plus popup and records checks.
+ * Drives the main edition's popup and records checks.
  */
-export default class SmokeHelperPlus extends Extension {
+export default class SmokeHelperMain extends Extension {
     /**
      * Start the run once the shell is up.
      */
@@ -145,11 +146,11 @@ export default class SmokeHelperPlus extends Extension {
         await wait(1000);
         const ext = Main.extensionManager.lookup(UUID);
         const settings = ext.stateObj.getSettings();
-        const ego = Main.extensionManager.lookup(EGO_UUID);
-        const withEgo = ego?.state === ACTIVE;
+        const ctt = Main.extensionManager.lookup(CTT_UUID);
+        const withCtt = ctt?.state === ACTIVE;
         this._check('Super+T is the default shortcut',
-            JSON.stringify(settings.get_strv('plus-translate-shortcut')) === '["<Super>t"]',
-            JSON.stringify(settings.get_strv('plus-translate-shortcut')));
+            JSON.stringify(settings.get_strv('translate-shortcut')) === '["<Super>t"]',
+            JSON.stringify(settings.get_strv('translate-shortcut')));
         const defaults = {
             'available-languages': settings.get_string('available-languages'),
             'formality': settings.get_string('formality'),
@@ -208,10 +209,12 @@ export default class SmokeHelperPlus extends Extension {
         indicator.menu.open();
         await wait(1500);
         this._check('menu open and on screen', indicator.menu.isOpen && box.mapped);
+        this._check('popup header says Automagic Panel Translator',
+            text('automagic-header-title') === 'Automagic Panel Translator', text('automagic-header-title'));
         this._checkPanelIcon(indicator);
         this._check('opening the menu reads the primary selection once',
             reads.length === 1 && reads[0] === St.ClipboardType.PRIMARY, JSON.stringify(reads));
-        this._check('no Translate button and no hint line in the Plus popup',
+        this._check('no Translate button and no hint line in the popup',
             !button('Translate selected text') && !find(box, byClass('automagic-hint-label')));
         this._check('one secondary language (default): no language pill', !pill.visible);
         // The private bus has a fresh, empty secret service.
@@ -229,8 +232,8 @@ export default class SmokeHelperPlus extends Extension {
         GLib.file_set_contents(`${this._out}.port`, String(port));
         const endpoints = new Set();
         const restores = [await this._redirect(ext.path, port, endpoints)];
-        if (withEgo)
-            restores.push(await this._redirect(ego.path, port, endpoints));
+        if (withCtt)
+            restores.push(await this._redirect(ctt.path, port, endpoints));
 
         settings.set_string('main-language', 'EN');
         settings.set_string('available-languages', 'ES,FR');
@@ -331,11 +334,11 @@ export default class SmokeHelperPlus extends Extension {
         this._check('nothing selected: only the result box speaks, no source, direction or copy',
             !find(box, byClass('automagic-source-text')).visible && !find(box, byClass('automagic-direction-label')).visible &&
             !button('Copy to clipboard')?.visible && !button('Copied')?.visible);
-        settings.set_strv('plus-translate-shortcut', []);
+        settings.set_strv('translate-shortcut', []);
         await reopen();
         this._check('nothing selected, no shortcut set: message leaves the shortcut out',
             text('automagic-result-label') === 'Select some text, then open this menu.', text('automagic-result-label'));
-        settings.reset('plus-translate-shortcut');
+        settings.reset('translate-shortcut');
 
         select(LONG_TEXT.repeat(2));
         await reopen();
@@ -482,7 +485,7 @@ export default class SmokeHelperPlus extends Extension {
         indicator.menu.close();
         await wait(400);
 
-        settings.set_strv('plus-translate-shortcut', ['<Super>u']);
+        settings.set_strv('translate-shortcut', ['<Super>u']);
         await wait(500);
         select('Hola por tercera vez');
         payloads.length = 0;
@@ -492,7 +495,7 @@ export default class SmokeHelperPlus extends Extension {
             `open=${indicator.menu.isOpen} ${JSON.stringify(payloads)}`);
         indicator.menu.close();
         await wait(400);
-        settings.reset('plus-translate-shortcut');
+        settings.reset('translate-shortcut');
 
         Main.extensionManager.disableExtension(UUID);
         await wait(800);
@@ -502,8 +505,8 @@ export default class SmokeHelperPlus extends Extension {
         this._check('enable again', again);
         await wait(800);
 
-        if (withEgo)
-            await this._checkBesideEgo(again, ego, superKey, reads, payloads);
+        if (withCtt)
+            await this._checkBesideCtt(again, ctt, superKey, reads, payloads);
 
         this._check('Free key used the Free endpoint, with header auth',
             [...endpoints].every(url => url === 'https://api-free.deepl.com/v2') &&
@@ -517,6 +520,8 @@ export default class SmokeHelperPlus extends Extension {
             .find(w => w.get_wm_class()?.includes('Extensions') || w.get_title()?.includes('Automagic')), 20000);
         this._check('preferences window opened', prefsWindow,
             prefsWindow ? `${prefsWindow.get_wm_class()} "${prefsWindow.get_title()}"` : 'none');
+        this._check('preferences title is the edition name', prefsWindow?.get_title() === ext.metadata.name,
+            `${prefsWindow?.get_title()} vs ${ext.metadata.name}`);
         if (prefsWindow) {
             await wait(2500);
             await this._typeInPrefs(prefsWindow, settings, keyring, usageCalls);
@@ -527,65 +532,65 @@ export default class SmokeHelperPlus extends Extension {
     /**
      * Checks for both editions enabled at once.
      *
-     * @param {PanelMenu.Button} plus - the Plus indicator
-     * @param {object} ego - the EGO edition's extension object
+     * @param {PanelMenu.Button} main - the main edition's indicator
+     * @param {object} ctt - the CTT Edition's extension object
      * @param {Function} superKey - presses Super plus a key
      * @param {number[]} reads - clipboard reads so far
      * @param {object[]} payloads - fake DeepL requests so far
      */
-    async _checkBesideEgo(plus, ego, superKey, reads, payloads) {
-        const egoIndicator = await this._waitFor(() => Main.panel.statusArea[EGO_UUID], 4000);
-        this._check('both editions: two indicators in the panel', egoIndicator && egoIndicator !== plus);
-        const egoSettings = ego.stateObj.getSettings();
+    async _checkBesideCtt(main, ctt, superKey, reads, payloads) {
+        const cttIndicator = await this._waitFor(() => Main.panel.statusArea[CTT_UUID], 4000);
+        this._check('both editions: two indicators in the panel', cttIndicator && cttIndicator !== main);
+        const cttSettings = ctt.stateObj.getSettings();
         const select = text => St.Clipboard.get_default().set_text(St.ClipboardType.PRIMARY, text);
 
-        select('Hola desde la edición EGO');
+        select('Hola desde la edición CTT');
         reads.length = 0;
         payloads.length = 0;
-        egoIndicator.menu.open();
+        cttIndicator.menu.open();
         await wait(1000);
-        this._check('both editions: opening the EGO popup still reads and sends nothing',
-            egoIndicator.menu.isOpen && reads.length === 0 && payloads.length === 0,
+        this._check('both editions: opening the CTT popup still reads and sends nothing',
+            cttIndicator.menu.isOpen && reads.length === 0 && payloads.length === 0,
             `reads=${reads.length} ${JSON.stringify(payloads)}`);
-        egoIndicator.menu.close();
+        cttIndicator.menu.close();
         await wait(400);
 
-        egoSettings.set_strv('translate-shortcut', ['<Super>y']);
+        cttSettings.set_strv('ctt-translate-shortcut', ['<Super>y']);
         await wait(500);
         await superKey(Clutter.KEY_y);
-        this._check('both editions: EGO shortcut opens only the EGO popup, with the shared key',
-            egoIndicator.menu.isOpen && !plus.menu.isOpen &&
-            payloads.some(p => p.text[0] === 'Hola desde la edición EGO' && p.auth === 'DeepL-Auth-Key fake-key:fx'),
-            `ego=${egoIndicator.menu.isOpen} plus=${plus.menu.isOpen} ${JSON.stringify(payloads)}`);
-        egoIndicator.menu.close();
+        this._check('both editions: CTT shortcut opens only the CTT popup, with the shared key',
+            cttIndicator.menu.isOpen && !main.menu.isOpen &&
+            payloads.some(p => p.text[0] === 'Hola desde la edición CTT' && p.auth === 'DeepL-Auth-Key fake-key:fx'),
+            `ctt=${cttIndicator.menu.isOpen} main=${main.menu.isOpen} ${JSON.stringify(payloads)}`);
+        cttIndicator.menu.close();
         await wait(400);
 
-        select('Hola desde Plus');
+        select('Hola desde la principal');
         payloads.length = 0;
         await superKey(Clutter.KEY_t);
-        this._check('both editions: Super+T opens only the Plus popup',
-            plus.menu.isOpen && !egoIndicator.menu.isOpen && payloads.some(p => p.text[0] === 'Hola desde Plus'),
-            `plus=${plus.menu.isOpen} ego=${egoIndicator.menu.isOpen} ${JSON.stringify(payloads)}`);
-        plus.menu.close();
+        this._check('both editions: Super+T opens only the main popup',
+            main.menu.isOpen && !cttIndicator.menu.isOpen && payloads.some(p => p.text[0] === 'Hola desde la principal'),
+            `main=${main.menu.isOpen} ctt=${cttIndicator.menu.isOpen} ${JSON.stringify(payloads)}`);
+        main.menu.close();
         await wait(400);
 
-        // Plus was re-enabled after the EGO edition, so disabling the EGO
-        // edition re-creates the Plus indicator: look it up again.
-        Main.extensionManager.disableExtension(EGO_UUID);
+        // The main edition was re-enabled after the CTT Edition, so disabling the
+        // CTT Edition re-creates the main indicator: look it up again.
+        Main.extensionManager.disableExtension(CTT_UUID);
         await wait(800);
-        const plusNow = Main.panel.statusArea[UUID];
-        select('Hola sin EGO');
+        const mainNow = Main.panel.statusArea[UUID];
+        select('Hola sin CTT');
         payloads.length = 0;
         await superKey(Clutter.KEY_t);
-        this._check('both editions: Plus shortcut survives disabling the EGO edition',
-            !Main.panel.statusArea[EGO_UUID] && plusNow?.menu.isOpen && payloads.some(p => p.text[0] === 'Hola sin EGO'),
-            `plus=${plusNow?.menu.isOpen} ${JSON.stringify(payloads)}`);
-        plusNow?.menu.close();
+        this._check('both editions: main shortcut survives disabling the CTT Edition',
+            !Main.panel.statusArea[CTT_UUID] && mainNow?.menu.isOpen && payloads.some(p => p.text[0] === 'Hola sin CTT'),
+            `main=${mainNow?.menu.isOpen} ${JSON.stringify(payloads)}`);
+        mainNow?.menu.close();
         await wait(400);
-        egoSettings.set_strv('translate-shortcut', []);
-        Main.extensionManager.enableExtension(EGO_UUID);
-        await this._waitFor(() => Main.panel.statusArea[EGO_UUID], 4000);
-        this._check('both editions: EGO edition enabled again', Main.panel.statusArea[EGO_UUID]);
+        cttSettings.set_strv('ctt-translate-shortcut', []);
+        Main.extensionManager.enableExtension(CTT_UUID);
+        await this._waitFor(() => Main.panel.statusArea[CTT_UUID], 4000);
+        this._check('both editions: CTT Edition enabled again', Main.panel.statusArea[CTT_UUID]);
     }
 
     // A keyboard script is a sequence: each key must finish before the next.
@@ -629,7 +634,7 @@ export default class SmokeHelperPlus extends Extension {
      * Shift+Tab walks back from the end of the page, so the targets are
      * found by walking and checking their effect, not by a hard-coded
      * count: the number of focus stops between two widgets differs between
-     * libadwaita versions. The four Plus switches sit between Check usage
+     * libadwaita versions. The four automatic-action switches sit between Check usage
      * and the shortcut buttons; the walk passes them without pressing
      * Enter, which would flip them. The Style notes page is opened with
      * Alt+S, its title's mnemonic.
@@ -680,7 +685,7 @@ export default class SmokeHelperPlus extends Extension {
         const ext = Main.extensionManager.lookup(UUID);
         const opened = GLib.file_test(`${this._out}.uris`, GLib.FileTest.EXISTS)
             ? new TextDecoder().decode(GLib.file_get_contents(`${this._out}.uris`)[1]).trim().split('\n') : [];
-        const links = [`${ext.metadata.url}/issues`, ext.metadata.url, WEBSITE];
+        const links = [ISSUES, ext.metadata.url, WEBSITE];
         this._check('prefs: About links open the issues, the source and the website, once each, on Enter',
             JSON.stringify(opened) === JSON.stringify(links), JSON.stringify(opened));
         await shot('prefs-general-bottom');
@@ -688,7 +693,7 @@ export default class SmokeHelperPlus extends Extension {
         // Pass the usage row and the four switches, then walk back to the shortcut
         // button: Enter on it starts capture, Ctrl+Alt+Y sets the shortcut. Enter on
         // Clear before it is harmless.
-        const shortcut = () => JSON.stringify(settings.get_strv('plus-translate-shortcut'));
+        const shortcut = () => JSON.stringify(settings.get_strv('translate-shortcut'));
         for (let step = 0; step < 5; step++)
             await shiftTab();
         for (let step = 0; step < 5 && shortcut() !== '["<Control><Alt>y"]'; step++) {
@@ -736,7 +741,7 @@ export default class SmokeHelperPlus extends Extension {
         this._check('prefs: typed style note lands in settings for the last language', notes()[LAST_NOTE] === note,
             JSON.stringify(notes()));
         await shot('prefs-style-notes-typed');
-        settings.reset('plus-translate-shortcut');
+        settings.reset('translate-shortcut');
     }
 
     /* eslint-enable no-await-in-loop */

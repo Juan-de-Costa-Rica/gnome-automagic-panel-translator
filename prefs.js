@@ -6,9 +6,9 @@
  * It saves the DeepL API key in GNOME Keyring, edits the language,
  * formality and shortcut settings, and checks DeepL usage. It contacts
  * DeepL only when the user clicks "Check usage", and opens a link only when
- * the user clicks its row. Two pages: General, and Style notes. The Plus
- * group says that this edition sends the selection as soon as the menu
- * opens.
+ * the user clicks its row. Two pages: General, and Style notes. The
+ * Automatic actions group (lib/autoPrefs.js) says that this edition sends
+ * the selection as soon as the menu opens.
  */
 
 import Adw from 'gi://Adw';
@@ -20,7 +20,7 @@ import Gtk from 'gi://Gtk';
 import {ExtensionPreferences, gettext as _} from 'resource:///org/gnome/Shell/Extensions/js/extensions/prefs.js';
 
 import {clearApiKey, lookupApiKey, storeApiKey} from './lib/keyring.js';
-import {buildPlusGroup} from './lib/plusPrefs.js';
+import {buildAutomaticGroup} from './lib/autoPrefs.js';
 import {LANGUAGE_NAMES, isValidLanguage} from './lib/languageMap.js';
 import {DeepLTranslator, MAX_STYLE_NOTE_LENGTH} from './lib/translator.js';
 
@@ -68,7 +68,7 @@ export default class AutomagicPanelTranslatorPreferences extends ExtensionPrefer
         page.add(buildApiGroup(window, cancellable));
         page.add(buildLanguageGroup(settings));
         page.add(buildShortcutGroup(settings));
-        page.add(buildPlusGroup(settings));
+        page.add(buildAutomaticGroup(settings));
         page.add(buildUsageGroup(cancellable));
         page.add(buildAboutGroup(window, this.metadata));
         window.add(page);
@@ -388,7 +388,7 @@ function buildShortcutGroup(settings) {
 function buildUsageGroup(cancellable) {
     const group = new Adw.PreferencesGroup({
         title: _('DeepL usage'),
-        description: _('DeepL is contacted only when you click “Check usage”.'),
+        description: _('Check usage asks DeepL for your character count.'),
     });
     const row = new Adw.ActionRow({
         title: _('Characters used'),

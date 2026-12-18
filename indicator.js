@@ -3,7 +3,7 @@
 /**
  * The panel button and its popup. Shell process only.
  *
- * Plus edition: opening the popup reads the text selection and sends it to
+ * Main edition: opening the popup reads the text selection and sends it to
  * DeepL at once, as does the shortcut; the popup has no Translate button,
  * since while it is open the selection cannot change. Reopening it on the same selection, with the same settings, shows
  * the result again without a new request. With auto-copy on for the
@@ -97,7 +97,7 @@ class TranslatorIndicator extends PanelMenu.Button {
      *   and for opening Preferences
      */
     constructor(extension) {
-        super(0.0, _('Automagic Panel Translator Plus'));
+        super(0.0, _('Automagic Panel Translator'));
 
         this._extension = extension;
         this._settings = extension.getSettings();
@@ -172,7 +172,7 @@ class TranslatorIndicator extends PanelMenu.Button {
     _buildHeader() {
         const header = new St.BoxLayout({style_class: 'automagic-header-box'});
         header.add_child(dim(new St.Label({
-            text: _('Automagic Panel Translator Plus'),
+            text: _('Automagic Panel Translator'),
             style_class: 'automagic-header-title',
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
