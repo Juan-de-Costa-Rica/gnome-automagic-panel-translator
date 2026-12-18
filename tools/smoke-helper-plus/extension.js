@@ -342,6 +342,55 @@ export default class SmokeHelperPlus extends Extension {
         this._check('400 not about the note: DeepL message shown',
             text('automagic-result-label') === `Error: DeepL says: ${BAD_TARGET}`, text('automagic-result-label'));
         this._check('400 not about the note: no "translated without it" hint', !find(box, byClass('automagic-note-hint')).visible);
+        // The note for all languages goes first, with empty notes left out, and a refusal drops both.
+        // Changing only that note must send again: the shown result is not reused.
+        const ALL_NOTE = 'casual, never stiff';
+        const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+        settings.set_string('last-used-language', 'ES');
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', {}));
+        settings.set_string('style-note-all', ALL_NOTE);
+        await wait(300);
+        select('Hello once more');
+        payloads.length = 0;
+        await reopen();
+        this._check('all-languages note only: sent alone to both targets',
+            payloads.length === 2 && payloads[0].target_lang === 'EN' && payloads[1].target_lang === 'ES' &&
+            payloads.every(p => same(p.custom_instructions, [ALL_NOTE])), JSON.stringify(payloads));
+
+        settings.set_string('style-note-all', 'formal');
+        await wait(300);
+        payloads.length = 0;
+        await reopen();
+        this._check('changing only the all-languages note sends again with the new note',
+            payloads.length === 2 && payloads.every(p => same(p.custom_instructions, ['formal'])), JSON.stringify(payloads));
+
+        settings.set_string('style-note-all', ALL_NOTE);
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', {ES: 'Costa Rican Spanish'}));
+        await wait(300);
+        payloads.length = 0;
+        await reopen();
+        this._check('both notes: all-languages first, then the language note',
+            payloads.length === 2 && same(payloads[0].custom_instructions, [ALL_NOTE]) &&
+            same(payloads[1].custom_instructions, [ALL_NOTE, 'Costa Rican Spanish']), JSON.stringify(payloads));
+
+        settings.set_string('last-used-language', 'FR');
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', {FR: 'note FR'}));
+        await wait(300);
+        payloads.length = 0;
+        await reopen();
+        this._check('400 about the notes: retry drops both',
+            payloads.length === 3 && same(payloads[1].custom_instructions, [ALL_NOTE, 'note FR']) &&
+            !('custom_instructions' in payloads[2]) && payloads[2].target_lang === 'FR', JSON.stringify(payloads));
+
+        settings.set_string('style-note-all', '');
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', {}));
+        settings.set_string('last-used-language', 'ES');
+        await wait(300);
+        payloads.length = 0;
+        await reopen();
+        this._check('neither note: no custom_instructions in the request',
+            payloads.length === 2 && payloads.every(p => !('custom_instructions' in p)), JSON.stringify(payloads));
+
         indicator.menu.close();
         await wait(400);
         settings.set_string('available-languages', savedAvailable);
@@ -600,9 +649,23 @@ export default class SmokeHelperPlus extends Extension {
             JSON.stringify(notes()));
         await shot('prefs-note');
 
+        // Walk on back to the "All languages" row, the first of the group. A letter on the
+        // rows between replaces their notes, which nothing below reads.
+        const allNote = () => settings.get_string('style-note-all');
+        for (let step = 0; step < 6 && allNote() === ''; step++) {
+            await shiftTab();
+            await this._tap(keyboard, Clutter.KEY_T);
+            await wait(200);
+        }
+        const typedAll = 'Typed for all languages by the smoke test';
+        await this._type(keyboard, typedAll.slice(1));
+        await wait(500);
+        this._check('prefs: typed "All languages" note lands in settings', allNote() === typedAll, allNote());
+        await shot('prefs-note-all');
+
         // Walk forward to Check usage. Enter on the stops before it may flip a Plus
         // switch; nothing runs after this, so that is harmless here.
-        for (let step = 0; step < 12 && usageCalls.length === 0; step++) {
+        for (let step = 0; step < 18 && usageCalls.length === 0; step++) {
             await this._tap(keyboard, Clutter.KEY_Tab);
             await this._tap(keyboard, Clutter.KEY_Return);
             await wait(800);

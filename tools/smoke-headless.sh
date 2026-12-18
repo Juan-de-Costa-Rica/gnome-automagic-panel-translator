@@ -109,7 +109,7 @@ dbus-run-session -- bash -c '
     [ -n "$PORT" ] && sed -i "s|^const FREE_API = .*|const FREE_API = '"'"'http://127.0.0.1:$PORT/v2'"'"';|" "$EXT_DIR/$UUID/lib/translator.js"
     dbus-update-activation-environment WAYLAND_DISPLAY=apt-smoke
     WAYLAND_DISPLAY=apt-smoke gnome-extensions prefs "$UUID"
-    for i in $(seq 1 40); do [ -e "$APT_SMOKE_OUT.done" ] && break; sleep 1; done
+    for i in $(seq 1 90); do [ -e "$APT_SMOKE_OUT.done" ] && break; sleep 1; done
   fi
   for U in $UUID $OTHERS; do
     gdbus call --session --dest org.gnome.Shell.Extensions --object-path /org/gnome/Shell/Extensions \

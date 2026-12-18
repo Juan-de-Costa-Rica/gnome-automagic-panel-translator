@@ -148,6 +148,9 @@ extension zip is the 1.4.0 build from `79fb267`.
   "API key saved" toast takes one stop while it shows (about 5 s). Pressing
   Check usage disables the button for the call, and GTK then drops the focus,
   so press it last. Capture with Ctrl+Alt+Y gives `<Control><Alt>y`.
+  The page has five note entries with the default languages; the first is
+  "All languages". Walking from the shortcut row back to it, then forward to
+  Check usage, takes about 35 s, so the script waits up to 90 s for the helper.
 - 2026-12-18: the Preferences process is a separate gjs process. The smoke
   script rewrites the `FREE_API` constant in the throwaway copy of
   `lib/translator.js` after the shell part ends, so Check usage reaches the
@@ -158,6 +161,12 @@ extension zip is the 1.4.0 build from `79fb267`.
   Wi-Fi icon beside it, in the default, `prefer-light` and `prefer-dark`
   color schemes. The stock panel is dark in all three, so a light panel was
   not seen; the SVG on a light background shows the dark-on-light form.
+
+- 2026-12-18, after 1.4.1: ESLint 9.39.5 with the GNOME rules ran in a
+  `node:22` podman container on bluefin (the box has no node_modules and no
+  network for npm). The shipped files were clean. The 1.4.1 smoke helper had 12
+  `no-await-in-loop` errors, which the GitHub Lint job would have failed on;
+  the keyboard script now carries a scoped, reasoned disable.
 
 ## GitHub and the site
 
@@ -190,6 +199,10 @@ extension zip is the 1.4.0 build from `79fb267`.
   smoke test's fake DeepL answers these two real bodies. A 400 for an
   unsupported language with a note has never been seen, so that branch is
   proven only against the fake.
+- 2026-12-18, 1.4.1 (all-languages note): the request now sends
+  `custom_instructions: [allNote, languageNote]`. A real request with two
+  instructions has not been sent; the docs allow 10 of 300 characters each,
+  and the probe above used one. Unproven on the real thing.
 
 - Header auth `Authorization: DeepL-Auth-Key KEY` is required (query-string
   auth stopped working in 2025-11; commit `d4954ae`).

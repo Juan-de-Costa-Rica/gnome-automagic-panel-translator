@@ -186,8 +186,8 @@ function buildLanguageGroup(settings) {
 }
 
 /**
- * Build the style notes group: one text row for the main language and one
- * for each chosen secondary language. The rows follow language changes
+ * Build the style notes group: one text row for all languages, one for the
+ * main language and one for each chosen secondary language. The rows follow language changes
  * while the window is open.
  *
  * @param {Adw.PreferencesWindow} window - its closing disconnects the settings watch
@@ -198,8 +198,10 @@ function buildStyleNotesGroup(window, settings) {
     const group = new Adw.PreferencesGroup({
         title: _('Style notes'),
         description: _('Optional. Tell DeepL how to write each language, for example “Costa Rican Spanish, casual but professional”. ' +
-            'Up to %d characters each. Sent with every translation into that language.').format(MAX_STYLE_NOTE_LENGTH),
+            'Up to %d characters each. A language’s note is sent with every translation into that language, after the note for all languages.').format(MAX_STYLE_NOTE_LENGTH),
     });
+    group.add(buildNoteRow(_('All languages'), settings.get_string('style-note-all'),
+        note => settings.set_string('style-note-all', note)));
 
     let rows = [];
     const rebuild = () => {
@@ -225,18 +227,36 @@ function buildStyleNotesGroup(window, settings) {
 }
 
 /**
- * Build one style note row. Each edit saves at once. Past the limit the
- * counter turns red and only the first characters up to the limit are saved.
+ * Build the style note row of one language. Edits save at once into the
+ * `style-notes` map; an empty note removes the entry.
  *
  * @param {Gio.Settings} settings - the extension settings
  * @param {string} code - the language the note is for
  * @returns {Adw.EntryRow}
  */
 function buildStyleNoteRow(settings, code) {
-    const row = new Adw.EntryRow({
-        title: LANGUAGE_NAMES[code],
-        text: settings.get_value('style-notes').deepUnpack()[code] ?? '',
+    return buildNoteRow(LANGUAGE_NAMES[code], settings.get_value('style-notes').deepUnpack()[code] ?? '', note => {
+        const notes = settings.get_value('style-notes').deepUnpack();
+        if (note)
+            notes[code] = note;
+        else
+            delete notes[code];
+        settings.set_value('style-notes', new GLib.Variant('a{ss}', notes));
     });
+}
+
+/**
+ * Build one text row with a character counter. Each edit calls `save` at
+ * once with the trimmed text. Past the limit the counter turns red and only
+ * the first characters up to the limit are saved.
+ *
+ * @param {string} title - the row title
+ * @param {string} text - the note the row starts with
+ * @param {function(string): void} save - stores a note, '' for none
+ * @returns {Adw.EntryRow}
+ */
+function buildNoteRow(title, text, save) {
+    const row = new Adw.EntryRow({title, text});
     const counter = new Gtk.Label({
         css_classes: ['dim-label', 'caption'],
         valign: Gtk.Align.CENTER,
@@ -255,13 +275,7 @@ function buildStyleNoteRow(settings, code) {
 
     row.connect('changed', () => {
         updateCounter();
-        const notes = settings.get_value('style-notes').deepUnpack();
-        const note = [...row.text.trim()].slice(0, MAX_STYLE_NOTE_LENGTH).join('');
-        if (note)
-            notes[code] = note;
-        else
-            delete notes[code];
-        settings.set_value('style-notes', new GLib.Variant('a{ss}', notes));
+        save([...row.text.trim()].slice(0, MAX_STYLE_NOTE_LENGTH).join(''));
     });
     return row;
 }

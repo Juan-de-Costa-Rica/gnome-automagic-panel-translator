@@ -37,6 +37,12 @@
       <description>Optional note per target language code, sent to DeepL as a custom instruction with each translation into that language. Up to 300 characters.</description>
     </key>
 
+    <key name="style-note-all" type="s">
+      <default>''</default>
+      <summary>Style note for all languages</summary>
+      <description>Optional note sent to DeepL as a custom instruction with every translation, whatever the target language, before the note for that language. Up to 300 characters.</description>
+    </key>
+
     <key name="plus-translate-shortcut" type="as">
       <default>['&lt;Super&gt;t']</default>
       <summary>Translate selection shortcut</summary>

@@ -61,12 +61,15 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 | Close after shortcut + copy | no | `close-after-shortcut-copy`, off |
 | Language cycle | changes the target only; the next Translate click uses it | sends the shown main-language text again, in one request; sends nothing when the shown result is in the main language |
 | Quota display in prefs | on a "Check usage" button click | same |
-| Style notes | one optional note per language, sent as a DeepL custom instruction | same |
+| Style notes | one optional note per language and one for all languages, sent as DeepL custom instructions | same |
 | Long results | scroll inside a 300 px area | same |
 
-Shared by both: style notes (one per target language, up to 300 characters,
-sent as `custom_instructions: [note]` only when not empty; on HTTP 400 the
-request is retried once without the note and the popup says so), smart direction (foreign text to main language, main-language
+Shared by both: style notes (one per target language plus one for all
+languages, `style-note-all`; up to 300 characters each, sent as
+`custom_instructions: [allNote, languageNote]` with empty ones left out,
+all-languages first; DeepL accepts up to 10 of 300 characters each. On HTTP
+400 whose message names the instructions the request is retried once without
+both notes and the popup says so), smart direction (foreign text to main language, main-language
 text to the chosen secondary language), formality, language list, API key in
 GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
 

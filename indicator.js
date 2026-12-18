@@ -277,7 +277,8 @@ class TranslatorIndicator extends PanelMenu.Button {
     async _translate(text, cancellable, options = {}) {
         const formality = this._settings.get_string('formality');
         const styleNotes = this._settings.get_value('style-notes').deepUnpack();
-        const request = JSON.stringify([text, this._mainLanguage(), this._secondaryLanguage(), formality, styleNotes]);
+        const allNote = this._settings.get_string('style-note-all').trim();
+        const request = JSON.stringify([text, this._mainLanguage(), this._secondaryLanguage(), formality, allNote, styleNotes]);
         if (options.reuse && request === this._shownRequest)
             return;
         this._shownRequest = null;
@@ -293,7 +294,7 @@ class TranslatorIndicator extends PanelMenu.Button {
                 return;
             }
 
-            const requestOptions = target => ({formality, styleNote: styleNotes[target] ?? '', cancellable});
+            const requestOptions = target => ({formality, allNote, styleNote: styleNotes[target] ?? '', cancellable});
 
             const mainLanguage = this._mainLanguage();
             let target = options.sourceIsMain ? this._secondaryLanguage() : mainLanguage;

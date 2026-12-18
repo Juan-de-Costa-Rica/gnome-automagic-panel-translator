@@ -51,8 +51,16 @@ code { font-size: 0.9em; background: var(--bg-elevated); border: 1px solid var(-
 
 /* Header */
 header { padding: 1rem 0; border-bottom: 1px solid var(--border); position: sticky; top: 0; background: var(--bg); z-index: 100; }
-nav { display: flex; gap: 0.4rem 1.5rem; justify-content: center; flex-wrap: wrap; }
-nav a { color: var(--text-dim); text-decoration: none; font-size: 0.95rem; }
+/* One row always. Wide screens centre it; narrow screens scroll it from the left edge. The empty ::before and ::after with auto margins centre the row without clipping its start when it overflows. The background trick draws a soft edge where more links wait off screen. */
+nav { display: flex; gap: 1.5rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch;
+  background:
+    linear-gradient(to right, var(--bg) 30%, transparent) left center / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--bg) 30%, transparent) right center / 2rem 100% no-repeat local,
+    linear-gradient(to right, var(--border), transparent) left center / 0.6rem 100% no-repeat scroll,
+    linear-gradient(to left, var(--border), transparent) right center / 0.6rem 100% no-repeat scroll; }
+nav::-webkit-scrollbar { display: none; }
+nav::before, nav::after { content: ''; margin: auto; }
+nav a { color: var(--text-dim); text-decoration: none; font-size: 0.95rem; white-space: nowrap; flex: none; padding: 0.25rem 0; }
 nav a:hover { color: var(--accent); }
 
 /* Hero */
@@ -63,10 +71,10 @@ nav a:hover { color: var(--accent); }
 .hero h1 { font-size: clamp(2.2rem, 5.5vw, 3.2rem); font-weight: 800; line-height: 1.1; margin-bottom: 1.3rem; }
 .hero h1 .highlight { color: var(--accent); }
 .tagline { font-size: clamp(1.1rem, 2.6vw, 1.35rem); color: var(--text-dim); max-width: 34rem; margin-bottom: 1.8rem; }
-.hero-stats { display: flex; gap: 2.5rem; margin: 1.8rem 0; flex-wrap: wrap; }
+.hero-stats { display: flex; gap: 1rem 1.6rem; margin: 1.8rem 0; flex-wrap: wrap; }
 .stat { display: flex; flex-direction: column; }
 .stat-number { font-size: 1.8rem; font-weight: 800; color: var(--accent); font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace; line-height: 1.2; }
-.stat-label { font-size: 0.85rem; color: var(--text-dim); max-width: 11rem; }
+.stat-label { font-size: 0.85rem; color: var(--text-dim); max-width: 10rem; }
 .cta-primary, .cta-secondary { display: inline-block; padding: 0.8rem 1.8rem; border-radius: 6px; font-weight: 700; text-decoration: none; margin: 0.5rem 0.8rem 0 0; transition: transform 0.15s, box-shadow 0.15s, background 0.15s; }
 .cta-primary { background: var(--accent); color: var(--on-accent); border: 2px solid var(--accent); }
 .cta-primary:hover { background: transparent; color: var(--accent); transform: translateY(-2px); box-shadow: 0 4px 20px var(--glow); }
@@ -89,19 +97,19 @@ p { color: var(--text-dim); margin-bottom: 1rem; max-width: 70ch; }
 .badge.soon { border-color: var(--text-dim); color: var(--text-dim); }
 
 /* Cards: one row on wide screens */
-.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(13.5rem, 1fr)); gap: 1.2rem; }
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 13.5rem), 1fr)); gap: 1.2rem; }
 .card { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 1.5rem; transition: border-color 0.2s, transform 0.2s; }
 .card:hover { border-color: var(--accent); transform: translateY(-3px); }
 .card h3 { margin: 0 0 0.6rem; font-size: 1.1rem; }
 .card p { margin: 0; font-size: 0.95rem; }
 .card ul { padding-left: 1.1rem; color: var(--text-dim); font-size: 0.95rem; }
 .card ul li { margin: 0.3rem 0; }
-.cards.two { grid-template-columns: repeat(auto-fit, minmax(17rem, 1fr)); }
+.cards.two { grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr)); }
 .cards.two .card:hover { transform: none; }
 
 /* Tables, notes, code */
-.table-wrap { overflow-x: auto; margin: 1.8rem 0; }
-table { width: 100%; border-collapse: collapse; min-width: 36rem; }
+.table-wrap { margin: 1.8rem 0; }
+table { width: 100%; border-collapse: collapse; }
 th, td { padding: 0.7rem 0.75rem; text-align: left; border-bottom: 1px solid var(--border); vertical-align: top; }
 th { color: var(--text); font-size: 0.9rem; font-weight: 700; }
 td { color: var(--text-dim); font-size: 0.95rem; }
@@ -110,7 +118,7 @@ td:first-child { color: var(--text); }
 .note p { margin: 0; color: var(--text); }
 .code-block { background: var(--bg-elevated); border: 1px solid var(--accent); border-radius: 8px; padding: 1.5rem 1.3rem 1.2rem; margin: 1.3rem 0; overflow-x: auto; position: relative; }
 .code-block::before { content: 'COPY THIS'; position: absolute; top: 0.5rem; right: 1rem; font-size: 0.7rem; color: var(--accent); font-weight: 700; letter-spacing: 0.06em; }
-.code-block pre { font-size: 0.9rem; line-height: 1.8; color: var(--text); }
+.code-block pre { font-size: 0.9rem; line-height: 1.8; color: var(--text); white-space: pre-wrap; overflow-wrap: anywhere; }
 .code-block code { background: none; border: 0; padding: 0; color: var(--accent-bright); font-size: inherit; }
 ol.steps { padding-left: 1.4rem; color: var(--text-dim); max-width: 70ch; }
 ol.steps li { margin: 0.5rem 0; }
@@ -142,9 +150,32 @@ footer p { margin: 0 auto; }
 .shot figcaption { color: var(--text-dim); font-size: 0.8rem; margin-top: 0.6rem; }
 
 @media (max-width: 40rem) {
+  .container { padding: 0 1.1rem; }
+  header { padding: 0.5rem 0; }
+  nav { gap: 1.1rem; }
+  nav a { font-size: 0.9rem; }
   section { padding: 3rem 0; }
-  .hero { padding: 3rem 0 2.5rem; }
-  .hero-stats { gap: 1.5rem; }
+  .hero { padding: 2.5rem 0 2.5rem; }
+  .hero h1 { font-size: clamp(1.7rem, 9vw, 2.2rem); overflow-wrap: break-word; }
+  h2 { font-size: 1.6rem; }
+  /* Stats stack as rows: number on the left, label beside it, or below it when the row is too narrow (large system font). */
+  .hero-stats { flex-direction: column; gap: 0.7rem; }
+  .stat { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+  .stat-number { flex: 0 0 8rem; white-space: nowrap; }
+  .stat-label { flex: 1 1 9rem; max-width: none; text-wrap: balance; }
+  /* Comparison table: one card per row, each cell labelled with its edition. */
+  table, thead, tbody, tr, td { display: block; }
+  thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+  tr { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 8px; padding: 0.8rem 1rem; margin-bottom: 0.9rem; }
+  td { border: 0; padding: 0.3rem 0; }
+  td:first-child { font-weight: 700; padding-bottom: 0.4rem; }
+  td:not(:first-child)::before { display: block; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); }
+  td:nth-child(2)::before { content: 'Plus'; }
+  td:nth-child(3)::before { content: 'Standard'; }
+  .code-block { padding: 1.6rem 0.9rem 1rem; }
+  .code-block pre { font-size: 0.82rem; }
+  .cta-box { padding: 2rem 1rem; }
+  .cta-primary, .cta-secondary { padding: 0.8rem 1.1rem; text-align: center; }
 }
 </style>
 </head>
@@ -174,7 +205,7 @@ footer p { margin: 0 auto; }
         <div class="hero-stats">
           <div class="stat"><span class="stat-number">500k</span><span class="stat-label">free characters a month with DeepL API Free</span></div>
           <div class="stat"><span class="stat-number">30</span><span class="stat-label">languages</span></div>
-          <div class="stat"><span class="stat-number">1 click</span><span class="stat-label">from selection to result</span></div>
+          <div class="stat"><span class="stat-number">1 click</span><span class="stat-label">from selection to result, in Plus</span></div>
         </div>
 
         <a href="#plus" class="cta-primary">Get Plus now</a>
@@ -209,7 +240,7 @@ footer p { margin: 0 auto; }
       </div>
       <div class="card">
         <h3>Style notes per language</h3>
-        <p>Add a short note for a language, such as &ldquo;Costa Rican Spanish, casual but professional&rdquo;. DeepL gets it with every translation into that language.</p>
+        <p>Add a short note for a language, such as &ldquo;Costa Rican Spanish, casual but professional&rdquo;. DeepL gets it with every translation into that language. One more note for all languages saves typing the same tone for each one.</p>
       </div>
     </div>
   </div>
@@ -261,8 +292,8 @@ footer p { margin: 0 auto; }
     <h3 id="plus">Plus edition (GitHub) <span class="badge">available now</span></h3>
     <p>COPY THIS. Step 1 downloads and installs the zip. Log out and back in. Step 2 enables it and opens Preferences.</p>
     <div class="code-block">
-<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.0/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip</code></pre>
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/plus-v1.4.1/automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip
+gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-rica.v1.4.1.zip</code></pre>
     </div>
     <p>Now log out and back in (Wayland). Then COPY THIS:</p>
     <div class="code-block">
@@ -270,13 +301,13 @@ gnome-extensions install --force automagic-panel-translator-plus@juan-de-costa-r
 gnome-extensions prefs automagic-panel-translator-plus@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
-    <p>Plus does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.0">Plus release page</a> when a new release appears.</p>
+    <p>Plus does not update itself. Get a new zip from the <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/plus-v1.4.1">Plus release page</a> when a new release appears.</p>
 
     <h3 id="standard">Standard edition (GitHub) <span class="badge soon">coming to extensions.gnome.org</span></h3>
     <p>COPY THIS. Same steps. This edition is not on extensions.gnome.org yet, so take the zip from GitHub.</p>
     <div class="code-block">
-<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.0/automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip</code></pre>
+<pre><code>curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.4.1/automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.4.1.zip</code></pre>
     </div>
     <p>Now log out and back in (Wayland). Then COPY THIS:</p>
     <div class="code-block">
@@ -284,7 +315,7 @@ gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v
 gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
 # paste your DeepL key in the window that opens</code></pre>
     </div>
-    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.0">v1.4.0</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
+    <p>Release page: <a href="https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.4.1">v1.4.1</a>. Both editions use the same <a href="#deepl">DeepL key</a>. The gear in the popup also opens Preferences.</p>
   </section>
 
 <section id="how">
@@ -305,7 +336,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
     <p>DeepL detects the source language, so there is no mode to switch.</p>
 
     <h3>Style notes</h3>
-    <p>In preferences, the <strong>Style notes</strong> group has one row for your main language and one for each secondary language. Write up to 300 characters about how translations into that language should read, for example <em>Costa Rican Spanish, casual but professional</em>. The extension sends the note to DeepL as custom instructions with every translation into that language. Leave a row empty to use DeepL's default.</p>
+    <p>In preferences, the <strong>Style notes</strong> group has one row for your main language and one for each secondary language. Write up to 300 characters about how translations into that language should read, for example <em>Costa Rican Spanish, casual but professional</em>. The extension sends the note to DeepL as custom instructions with every translation into that language. The first row, <strong>All languages</strong>, holds a note for every translation, such as <em>casual, never stiff</em>; it is sent first, before the language's own note. Leave a row empty to use DeepL's default.</p>
     <p>If DeepL refuses the note for a language, the extension translates again without it and tells you. The translation does not fail because of the note.</p>
   </div>
 </section>
@@ -337,7 +368,7 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
       <div class="card">
         <h3>What it sends, and where</h3>
         <ul>
-          <li>The text, the target language, the formality and the style note for that language go to DeepL over HTTPS. DeepL also detects the source language, so the text has to go there.</li>
+          <li>The text, the target language, the formality and your style notes (for all languages and for that language) go to DeepL over HTTPS. DeepL also detects the source language, so the text has to go there.</li>
           <li>Your key goes in the request header. Check usage asks DeepL for your character count.</li>
           <li>Nothing goes anywhere else.</li>
         </ul>
