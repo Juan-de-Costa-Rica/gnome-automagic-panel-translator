@@ -82,6 +82,27 @@ Add a line whenever a real run shows something new.
 - 2026-12-18: the box has no `zip` binary. Package with Python's zipfile or
   run `gnome-extensions pack` on bluefin.
 
+## Plus repo and deploy
+
+- 2026-12-18: the box refused a session push to `refs/heads/plus`
+  ("refs/heads/plus is not this session's ref"); `chepe-agent land` lands
+  only a repo's `main`. Plus is therefore its own repo,
+  `chepe/gnome-automagic-panel-translator-plus` (Project repo `plus`, land
+  by push); its `main` is `a3043fb`, 10 Plus commits on core `79fb267`.
+- 2026-12-18 18:10 UTC, bluefin: Plus 1.4.0 zip sha256 `26112c07` (41/41
+  headless on GNOME 51 first) installed in
+  `~/.local/share/gnome-shell/extensions`; settings migrated with
+  `tools/migrate-settings-to-plus.sh`; Plus enabled, EGO uuid disabled (its
+  install is the 1.3.1 GNOME 51 build). Live at Juan's next login. Rollback
+  `~/.archive/2026-12-18/apt-rollback.sh`. The live shell still showed the
+  EGO uuid as OUT OF DATE: Juan had not logged in since the morning fix.
+- 2026-12-18: Plus and EGO share keyring schema
+  `org.gnome.shell.extensions.automagic-panel-translator`, attribute
+  `api-key=translator`; Juan's key was found through it by the real gjs run
+  at 14:40 UTC.
+- 2026-12-18: `accessories-character-map-symbolic` exists on GNOME 51 only
+  under `/usr/share/icons/Adwaita/symbolic/legacy/`.
+
 ## GitHub and the site
 
 - 2026-12-18: github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator is

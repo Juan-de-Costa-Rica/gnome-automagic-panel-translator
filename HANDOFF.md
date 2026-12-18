@@ -27,14 +27,20 @@ Current state only; rewrite it, do not append. History lives in git.
 - Unproven: GNOME 48, 49 and 50 on a real shell; the 400 retry without the
   note against DeepL itself; typing in Preferences (the window opens and
   renders, nothing types into it); Juan's live session.
-- Juan's live session still runs 1.3.1 (`e1d5fa6`) until someone installs
-  1.4.0 there and he logs out and in.
-- Branch `plus` (Forgejo) is Plus 1.4.0: `main` plus a stack of Plus-only
-  commits (`dev/BRANCHES.md`). Proven in a headless GNOME 51.1 shell alone
-  (41/41) and with the EGO edition enabled too (47/47). Not installed on
-  bluefin; Juan deploys it, then runs `tools/migrate-settings-to-plus.sh`
-  from `plus` to carry his settings over.
-- Next: Juan's Plus deploy, site, GitHub release, EGO upload.
+- Plus 1.4.0 is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
+  `26112c07`, installed in `~/.local/share/gnome-shell/extensions`, settings
+  migrated with `tools/migrate-settings-to-plus.sh` (Super+W, ES,
+  prefer_less, auto-copy to secondary). Plus is enabled; the EGO uuid is
+  disabled (its install is the 1.3.1 GNOME 51 build). Live at Juan's next
+  login: unproven on the real thing until he logs in and uses it. Rollback:
+  `~/.archive/2026-12-18/apt-rollback.sh` on bluefin.
+- Plus lives in its own repo of this Project, not a branch: on the box
+  `chepe/gnome-automagic-panel-translator-plus` (Project repo `plus`, land by
+  push). Its `main` is Plus: 10 Plus commits on core `79fb267`. On GitHub it
+  will be the branch `plus`. The box refused a session push to
+  `refs/heads/plus`, and `chepe-agent land` lands only `main`. See
+  `dev/BRANCHES.md`.
+- Next: Juan logs in and checks Plus; site, GitHub release, EGO upload.
 
 ## How to build and test
 
@@ -46,6 +52,6 @@ Current state only; rewrite it, do not append. History lives in git.
   DeepL; it never touches Juan's session, settings or keyring. Add
   `--load-only` to check loading alone, `--with OTHER.zip` to enable a
   second extension next to it. The uuid comes from the zip; a Plus zip uses
-  `tools/smoke-helper-plus/` (on `plus` only).
+  `tools/smoke-helper-plus/` (in the Plus repo only).
 - ESLint (`eslint.config.mjs`, GNOME rules) needs node_modules, which the
   box does not have.
