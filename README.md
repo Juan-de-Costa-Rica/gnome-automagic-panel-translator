@@ -9,6 +9,8 @@ Select text, click the GNOME panel icon, read the DeepL translation.
 
 **Site:** <https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/>
 
+![The translator popup in GNOME Shell 51, with demo text](docs/popup.png)
+
 The extension picks the direction for you. Text in another language goes to your main language. Text in your main language goes to the secondary language you choose. It uses your own DeepL API key and keeps it in GNOME Keyring.
 
 ## Two editions
@@ -20,11 +22,13 @@ The extension picks the direction for you. Text in another language goes to your
 | Release tags | `plus-v1.4.0` | `v1.4.0` |
 | Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
 | Shortcut | Super+T | None until you set one |
-| Copy | "Copy to clipboard" button, plus auto-copy per direction | "Copy to clipboard" button |
+| Copy | "Copy to clipboard" button, plus auto-copy per direction (replaces the clipboard; secondary language on by default, main language off) | "Copy to clipboard" button |
 | Clipboard fallback | Optional, off by default | No |
 | Style notes | Yes | Yes |
 
-Plus is the full edition. It does things the extensions.gnome.org rules do not allow, so it is distributed from GitHub only. The standard edition follows those rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. The two use different IDs and settings, so installing one never overwrites the other. Enable only one at a time. Both share one DeepL key.
+Plus is the full edition. It does things the extensions.gnome.org rules do not allow, so it is distributed from GitHub only. The standard edition follows those rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. The two use different IDs and settings, so installing one never overwrites the other. They can run together without clashing (separate settings and shortcuts, one shared key), but you would see two panel icons, so enable one. Both share one DeepL key.
+
+Coming from the standard edition? The `plus` branch has `tools/migrate-settings-to-plus.sh` for the move.
 
 ## Style notes
 
@@ -72,10 +76,11 @@ tools/package.sh          # writes dist/automagic-panel-translator@juan-de-costa
 gnome-extensions install --force dist/*.zip
 ```
 
-Run `git checkout plus` first to build the Plus edition. Lint with ESLint and the config in `eslint.config.mjs`:
+Run `git checkout plus` first to build the Plus edition. Lint with ESLint and the GNOME rules in `eslint.config.mjs` (`eslint-config-gnome` is not on npm, so install it from GNOME's GitLab):
 
 ```bash
-npm install --no-save eslint@10.17.0 @eslint/js@10.0.1
+npm install --no-save eslint@9.39.5 @eslint/config-helpers@0.7.0 \
+  "git+https://gitlab.gnome.org/World/javascript/eslint-config-gnome.git#c479d059e8d9ea99c3b53c2ea43abf7fdb05eb51"
 npx eslint .
 ```
 

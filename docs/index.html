@@ -136,20 +136,10 @@ footer p { margin: 0 auto; }
 .footer-links a { color: var(--accent); text-decoration: none; }
 .footer-links a:hover { text-decoration: underline; }
 
-/* Popup mock. Drawn in HTML and CSS. It stays dark in both colour schemes, like the shell. */
+/* Popup screenshot */
 .shot { margin: 0; }
+.shot img { display: block; width: 100%; height: auto; border-radius: 14px; border: 1px solid var(--border); box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
 .shot figcaption { color: var(--text-dim); font-size: 0.8rem; margin-top: 0.6rem; }
-.gnome { background: #0b0b0b; border: 1px solid var(--border); border-radius: 12px; padding: 0 0 1.1rem; overflow: hidden; color: #fff; font-size: 0.9rem; line-height: 1.4; box-shadow: 0 8px 30px rgba(0,0,0,0.35); }
-.gnome .bar { display: flex; justify-content: space-between; align-items: center; background: #000; padding: 0.3rem 0.9rem; font-size: 0.85rem; font-weight: 600; }
-.gnome .bar .icon { background: rgba(255,255,255,0.18); border-radius: 99px; padding: 0.05rem 0.7rem; }
-.gnome .menu { background: #2e2e32; border: 1px solid #1c1c1f; border-radius: 14px; margin: 0.5rem 0.9rem 0 auto; width: min(calc(100% - 1.8rem), 22rem); padding: 0.8rem; box-shadow: 0 4px 16px rgba(0,0,0,0.5); }
-.gnome .head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.6rem; }
-.gnome .head b { font-weight: 800; }
-.gnome .gear { width: 1rem; height: 1rem; border: 3px dotted rgba(255,255,255,0.75); border-radius: 50%; }
-.gnome .src { border: 1px solid rgba(255,255,255,0.15); background: rgba(255,255,255,0.04); border-radius: 8px; padding: 0.5rem 0.6rem; color: rgba(255,255,255,0.75); font-style: italic; margin-bottom: 0.5rem; }
-.gnome .row { display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap; color: rgba(255,255,255,0.55); font-size: 0.82rem; margin-bottom: 0.3rem; }
-.gnome .res { background: rgba(255,255,255,0.07); border-radius: 8px; padding: 0.6rem; min-height: 3.2rem; }
-.gnome .copy { margin-top: 0.6rem; display: inline-block; background: #3584e4; border-radius: 8px; padding: 0.3rem 0.8rem; font-weight: 600; }
 
 @media (max-width: 40rem) {
   section { padding: 3rem 0; }
@@ -192,17 +182,8 @@ footer p { margin: 0 auto; }
       </div>
 
       <figure class="shot">
-        <div class="gnome" role="img" aria-label="Mock-up of the translator popup under the GNOME top bar. It shows a Spanish sentence, the direction Spanish to English, and the English translation.">
-          <div class="bar"><span>Activities</span><span>Fri 18 Dec</span><span class="icon">A→B</span></div>
-          <div class="menu">
-            <div class="head"><b>Automagic Panel Translator</b><span class="gear"></span></div>
-            <div class="src">&ldquo;&iquest;D&oacute;nde queda la parada de autob&uacute;s?&rdquo;</div>
-            <div class="row"><span>Spanish &rarr; English</span><span>Secondary language: French</span></div>
-            <div class="res">Where is the bus stop?</div>
-            <span class="copy">Copy to clipboard</span>
-          </div>
-        </div>
-        <figcaption>Placeholder mock-up, drawn in CSS. Not a real screenshot.</figcaption>
+        <img src="popup.png" width="522" height="378" alt="The translator popup under the GNOME top bar. A Translate selected text button, the Spanish sentence that was sent, the direction Spanish to English, the English result and a Copy to clipboard button.">
+        <figcaption>The standard edition popup in GNOME Shell 51. The text is demo text set by a script, not a live DeepL result.</figcaption>
       </figure>
     </div>
   </div>
@@ -255,11 +236,11 @@ footer p { margin: 0 auto; }
       <thead><tr><th>Behaviour</th><th>Plus</th><th>Standard</th></tr></thead>
       <tbody>
         <tr><td>Open the popup</td><td>Reads the selection and translates at once.</td><td>Shows a &ldquo;Translate selected text&rdquo; button. Reads nothing yet.</td></tr>
-        <tr><td>Text source</td><td>The selection. An optional setting falls back to the clipboard when nothing is selected.</td><td>The selection, read when you click.</td></tr>
+        <tr><td>Text source</td><td>The selection. An optional setting, off by default, sends what you copied last when nothing is selected.</td><td>The selection, read when you click.</td></tr>
         <tr><td>Keyboard shortcut</td><td>Super+T by default.</td><td>Off until you set one in preferences. Its label says it sends the selection to DeepL.</td></tr>
-        <tr><td>Copy the result</td><td>The button, plus auto-copy settings per direction.</td><td>A &ldquo;Copy to clipboard&rdquo; button.</td></tr>
-        <tr><td>Close after shortcut and copy</td><td>Optional, off by default.</td><td>No.</td></tr>
-        <tr><td>Change target language</td><td>Translates again at once.</td><td>Translates again only if you already translated this text.</td></tr>
+        <tr><td>Copy the result</td><td>The button, plus auto-copy settings per direction. Auto-copy replaces what was on your clipboard, and the preferences say so. Into a secondary language is on by default; into your main language is off.</td><td>A &ldquo;Copy to clipboard&rdquo; button.</td></tr>
+        <tr><td>Close after shortcut and copy</td><td>Optional, off by default. It only applies when auto-copy is on for that direction, so you can paste at once.</td><td>No.</td></tr>
+        <tr><td>Change target language</td><td>Translates again at once, when the change alters the result.</td><td>Translates again only if you already translated this text.</td></tr>
         <tr><td>Style notes</td><td>Yes.</td><td>Yes.</td></tr>
         <tr><td>Where to get it</td><td>GitHub only.</td><td>GitHub now. extensions.gnome.org after approval.</td></tr>
       </tbody>
@@ -267,7 +248,7 @@ footer p { margin: 0 auto; }
     </div>
 
     <div class="note">
-      <p><strong>Why two.</strong> extensions.gnome.org reviewers do not accept an extension that reads the clipboard or sends text to a server without a clear user action. The standard edition waits for your click. Plus does not wait. Plus is open source and not hidden: it is just not eligible for that site. Each edition has its own ID, so one never overwrites the other. Enable one at a time.</p>
+      <p><strong>Why two.</strong> extensions.gnome.org reviewers do not accept an extension that reads the clipboard or sends text to a server without a clear user action. The standard edition waits for your click. Plus does not wait. Plus is open source and not hidden: it is just not eligible for that site. Each edition has its own ID, so one never overwrites the other. They can run together without clashing, with separate shortcuts and one shared key, but you would see two panel icons, so enable one.</p>
     </div>
   </div>
 </section>
@@ -310,7 +291,7 @@ gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pr
     <ol class="steps">
       <li>Set your main language, and up to three secondary languages, in preferences.</li>
       <li>Select text in any app.</li>
-      <li>Open the panel menu. Plus translates now. The standard edition shows <strong>Translate selected text</strong>: click it, and the popup shows the exact text it sent.</li>
+      <li>Open the panel menu. Plus translates now, and opening the menu again on the same selection reuses the result. The standard edition shows <strong>Translate selected text</strong>: click it, and the popup shows the exact text it sent.</li>
       <li>Click <strong>Copy to clipboard</strong>, or click the secondary language button to change the target.</li>
     </ol>
 
@@ -348,7 +329,7 @@ gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pr
         <h3>What it reads</h3>
         <ul>
           <li>The selected text, when you ask for a translation. Plus also does this when you open the popup or press its shortcut.</li>
-          <li>Plus only, and only if you turn it on: the clipboard, when nothing is selected.</li>
+          <li>Plus only, and only if you turn it on: the clipboard, when nothing is selected. It then sends what you copied last.</li>
         </ul>
       </div>
       <div class="card">
@@ -362,7 +343,7 @@ gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pr
       <div class="card">
         <h3>What it writes</h3>
         <ul>
-          <li>The clipboard, with the translation, when you click Copy. Plus can also auto-copy if you turn it on.</li>
+          <li>The clipboard, with the translation, when you click Copy. Plus can also auto-copy, which replaces what was on the clipboard. Auto-copy into a secondary language is on by default in Plus.</li>
           <li>Your settings and style notes, in the normal GNOME settings store (dconf).</li>
         </ul>
       </div>
@@ -384,7 +365,7 @@ gnome-extensions enable automagic-panel-translator@juan-de-costa-rica</code></pr
     <details><summary>Does it work without a DeepL key?</summary><p>No. It has no built-in translator. The free DeepL API plan is enough for normal use.</p></details>
     <details><summary>Does it work offline?</summary><p>No. Every translation is a request to DeepL.</p></details>
     <details><summary>Why is the standard edition not on extensions.gnome.org yet?</summary><p>No version is approved yet. Earlier versions were rejected for reading the clipboard and sending it when the menu opens. The standard edition was rebuilt so that nothing is read or sent before you click, and it will be submitted again.</p></details>
-    <details><summary>Can I run both editions?</summary><p>You can install both. Enable one at a time, since both add a panel icon and both can react to a shortcut.</p></details>
+    <details><summary>Can I run both editions?</summary><p>Yes. They do not clash: each has its own settings and shortcut, and they share one DeepL key. You would get two panel icons, so most people enable one.</p></details>
     <details><summary>Why did the extension stop working after a GNOME update?</summary><p>Each GNOME release can change shell internals. Version 1.3.1 fixed the load error on GNOME 51. Open an issue with your GNOME version if it breaks again.</p></details>
     <details><summary>Does it run on X11?</summary><p>The code does not depend on the display server, but it has been tested on Wayland only. If it fails on X11, open an issue.</p></details>
     <details><summary>How do I remove it?</summary><p><code>gnome-extensions uninstall automagic-panel-translator-plus@juan-de-costa-rica</code> (or the standard ID). Delete the entry named &ldquo;Translation API Key&rdquo; in Passwords and Keys if you also want the stored key gone.</p></details>

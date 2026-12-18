@@ -7,8 +7,9 @@ https://gjs.guide/extensions/review-guidelines/review-guidelines.html and
 Line numbers are for the commit that adds this file.
 
 Real-shell proof: `tools/smoke-headless.sh` on bluefin (GNOME Shell 51.1),
-40 of 40 checks pass. GNOME 48, 49 and 50 are unproven on a real shell; the
-code uses only APIs that exist in 48.
+and `tools/smoke-versions.sh` in podman containers (GNOME Shell 48.7, 49.10
+and 50.6): 40 of 40 checks passed once on each; 48 missed one shortcut
+check on its first run before the helper got a 500 ms wait. Details in `dev/FACTS.md`.
 
 ## New in the guidelines since 2026-01
 

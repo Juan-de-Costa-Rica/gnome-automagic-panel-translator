@@ -19,15 +19,28 @@ const env = name => GLib.getenv(name) ?? '';
 
 /**
  * Find the first St.Label under `actor` whose style class contains `cls`.
+ *
  * @param {Clutter.Actor} actor - Root of the search.
  * @param {string} cls - Style class fragment.
  * @returns {St.Label|null}
  */
 function findLabel(actor, cls) {
-    if (actor instanceof St.Label && (actor.style_class ?? '').includes(cls))
+    return findActor(actor, cls, St.Label);
+}
+
+/**
+ * Find the first actor of `type` under `actor` whose style class contains `cls`.
+ *
+ * @param {Clutter.Actor} actor - Root of the search.
+ * @param {string} cls - Style class fragment.
+ * @param {Function} [type] - Actor class to match, any actor by default.
+ * @returns {Clutter.Actor|null}
+ */
+function findActor(actor, cls, type = Object) {
+    if (actor instanceof type && (actor.style_class ?? '').includes(cls))
         return actor;
     for (const child of actor.get_children()) {
-        const hit = findLabel(child, cls);
+        const hit = findActor(child, cls, type);
         if (hit)
             return hit;
     }
@@ -82,8 +95,11 @@ export default class ScreenshotHelper extends Extension {
         const box = indicator.menu.box;
         const set = (cls, text) => {
             const label = findLabel(box, cls);
-            if (label && text)
+            if (label && text) {
                 label.set_text(text);
+                // The popup hides these until a translation ran, so show the one we filled.
+                label.visible = true;
+            }
             return label !== null;
         };
         const found = {
@@ -91,6 +107,9 @@ export default class ScreenshotHelper extends Extension {
             direction: set('automagic-direction-label', env('APT_SHOT_DIRECTION')),
             result: set('automagic-result-label', env('APT_SHOT_RESULT')),
         };
+        const copy = findActor(box, 'automagic-copy-button');
+        if (copy && env('APT_SHOT_RESULT'))
+            copy.visible = true;
         console.log(`apt-shot: labels found ${JSON.stringify(found)}`);
 
         await new Promise(r => GLib.timeout_add(GLib.PRIORITY_DEFAULT, 1200, () => {
@@ -106,7 +125,7 @@ export default class ScreenshotHelper extends Extension {
         const stream = file.replace(null, false, Gio.FileCreateFlags.NONE, null);
         Gio._promisify(Shell.Screenshot.prototype, 'screenshot', 'screenshot_finish');
         Gio._promisify(Shell.Screenshot.prototype, 'screenshot_area', 'screenshot_area_finish');
-        const pad = 24;
+        const pad = 8;
         if (w > 0 && h > 0) {
             // From the top of the screen so the panel bar shows above the popup.
             const x0 = Math.max(0, x - pad);

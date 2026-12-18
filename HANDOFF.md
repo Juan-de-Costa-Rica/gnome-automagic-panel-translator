@@ -24,7 +24,10 @@ Current state only; rewrite it, do not append. History lives in git.
 - Real DeepL: the 1.4.0 keyring and translator modules ran under gjs on
   bluefin with Juan's key; translations with style notes answered 200, `EN`
   included (`dev/FACTS.md`).
-- Unproven: GNOME 48, 49 and 50 on a real shell; the 400 retry without the
+- Also proven, 2026-12-18: GNOME 48.7, 49.10 and 50.6, each 40 of 40 on one run (48 flaked once
+  before a wait was added), in
+  podman on bluefin (`tools/smoke-versions.sh`, `dev/FACTS.md`).
+- Unproven: the 400 retry without the
   note against DeepL itself; typing in Preferences (the window opens and
   renders, nothing types into it); Juan's live session.
 - Plus 1.4.0 is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
@@ -44,6 +47,10 @@ Current state only; rewrite it, do not append. History lives in git.
 
 ## How to build and test
 
+- `tools/smoke-versions.sh ZIP [48 49 50]` runs the same smoke test in
+  podman images (debian:trixie, fedora:43, fedora:44) on bluefin; `--clean`
+  removes the images it built, not the pulled
+  base images. Needs network to pull, about 1.2 GB per image.
 - `tools/package.sh [OUT_DIR]` builds `<uuid>.v<version-name>.zip`
   (default `dist/`). On the box, use the chat's scratch folder.
 - Copy the zip, `tools/smoke-headless.sh` and `tools/smoke-helper/` to a
