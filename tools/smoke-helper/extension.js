@@ -31,10 +31,8 @@ const BAD_TARGET = 'Bad request. Reason: Value for \'target_lang\' not supported
 const WEBSITE = 'https://juan-de-costa-rica.github.io/gnome-automagic-panel-translator/';
 // The language whose style-note row is last on the Style notes page in this run.
 const LAST_NOTE = 'DE';
-// Preferences window width for the test, and where the page tabs sit in its header bar.
+// Preferences window width for the test.
 const PREFS_WIDTH = 720;
-const TAB_OFFSET = 60;
-const HEADER_MIDDLE = 24;
 const LONG_TEXT = Array.from({length: 50}, (_, i) =>
     `Línea ${i + 1}: un texto largo para probar que el resultado se desplaza.`).join('\n');
 
@@ -477,8 +475,8 @@ export default class SmokeHelper extends Extension {
      * Shift+Tab walks back from the end of the page, so the targets are
      * found by walking and checking their effect, not by a hard-coded
      * count: the number of focus stops between two widgets differs between
-     * libadwaita versions. The Style notes page is opened by a pointer
-     * click on its tab.
+     * libadwaita versions. The Style notes page is opened with
+     * Alt+S, its title's mnemonic.
      *
      * @param {Meta.Window} prefsWindow - the preferences window
      * @param {Gio.Settings} settings - the extension settings
@@ -544,7 +542,10 @@ export default class SmokeHelper extends Extension {
         this._check('prefs: captured shortcut lands in settings', shortcut() === '["<Control><Alt>y"]', shortcut());
         await shot('prefs-general-middle');
 
-        await this._clickPrefsTab(prefsWindow, 1);
+        // Alt+S, the page title's mnemonic, opens the Style notes page. A virtual
+        // pointer click on the page tab was lost on GNOME 50.
+        await this._tap(keyboard, Clutter.KEY_s, [Clutter.KEY_Alt_L]);
+        await wait(1200);
         await shot('prefs-style-notes');
         // The page switch may already focus the "All languages" row, the first of the
         // page, so probe before each Tab. Focus there selects its text, so a typed
@@ -577,40 +578,6 @@ export default class SmokeHelper extends Extension {
             JSON.stringify(notes()));
         await shot('prefs-style-notes-typed');
         settings.set_strv('translate-shortcut', []);
-    }
-
-    /**
-     * Click a tab of the Preferences window's page switcher with a virtual
-     * pointer. The switcher sits centred in the header bar, one button per
-     * page, so tab 1 of 2 is right of the centre.
-     *
-     * @param {Meta.Window} prefsWindow - the preferences window
-     * @param {number} index - 0 for the first page, 1 for the second
-     */
-    async _clickPrefsTab(prefsWindow, index) {
-        const frame = prefsWindow.get_frame_rect();
-        const x = frame.x + frame.width / 2 + (index === 0 ? -TAB_OFFSET : TAB_OFFSET);
-        const y = frame.y + HEADER_MIDDLE;
-        const pointer = global.stage.context.get_backend().get_default_seat()
-            .create_virtual_device(Clutter.InputDeviceType.POINTER_DEVICE);
-        // A new virtual device takes a moment to join the seat, and motion sent
-        // before that is lost (GNOME 49): a click would then land at the screen
-        // corner, on Activities. Move until the shell reports the pointer there.
-        await wait(500);
-        let there = false;
-        for (let attempt = 0; attempt < 20 && !there; attempt++) {
-            pointer.notify_absolute_motion(GLib.get_monotonic_time(), x, y);
-            await wait(150);
-            const [px, py] = global.get_pointer();
-            there = Math.abs(px - x) < 2 && Math.abs(py - y) < 2;
-        }
-        this._check(`pointer reached the prefs tab ${index}`, there, String(global.get_pointer().slice(0, 2)));
-        if (!there)
-            return;
-        pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.PRESSED);
-        await wait(60);
-        pointer.notify_button(GLib.get_monotonic_time(), Clutter.BUTTON_PRIMARY, Clutter.ButtonState.RELEASED);
-        await wait(1000);
     }
 
     /* eslint-enable no-await-in-loop */
