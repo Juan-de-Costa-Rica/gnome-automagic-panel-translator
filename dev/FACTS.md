@@ -77,6 +77,40 @@ Add a line whenever a real run shows something new.
   started on that bus, tried to mount in `/run/user/1000/gvfs` and got
   "Permission denied" (harmless; set `XDG_RUNTIME_DIR` too next time).
 
+## Older GNOME versions (podman on bluefin)
+
+Run with `tools/smoke-versions.sh`, rootless podman on bluefin, one run per
+version on the final script (floating tags, so the minor versions will drift). Each
+image is a base image plus the distro packages for the headless shell; the
+extension zip is the 1.4.0 build from `79fb267`.
+
+- 2026-12-18: GNOME Shell 48.7, image `debian:trixie`: 40/40 checks, state
+  ACTIVE, no JS error.
+- 2026-12-18: GNOME Shell 49.10, image `fedora:43`: 40/40 checks, state
+  ACTIVE, no JS error. The log shows `Requiring Soup but it has 2 versions
+  available` (Fedora ships the Soup 2.4 and 3.0 typelibs); a warning only
+  (the extension and the helper import `gi://Soup` with no version; the
+  extension state stayed ACTIVE).
+- 2026-12-18: GNOME Shell 50.6, image `fedora:44` (not ubuntu:26.04, not
+  tried): 40/40 checks, state ACTIVE, no JS error.
+- 2026-12-18: in a container the headless shell needs three things the
+  smoke script does not give it. Without `/run/systemd/seats` removed it
+  picks its systemd login manager and dies connecting to the system bus
+  (`loginManager.js` in 48). It also dies in `endSessionDialog.js` without a
+  system `dbus-daemon`. Fedora's `gnome-keyring-daemon` aborts with `error
+  dropping process capabilities - -5` unless the container has
+  `--cap-add=IPC_LOCK`. The Debian image needed none of the cap.
+- 2026-12-18: the Debian `gnome-shell` package needs `gir1.2-secret-1`
+  added by hand; without it the extension fails with `Typelib file for
+  namespace 'Secret' not found` (state ERROR).
+- 2026-12-18: on GNOME 48.7 the first run failed one check: a shortcut
+  pressed in the same instant the extension re-enabled was missed
+  (`open=false`); a later one passed. The helper now waits 500 ms before
+  that key press. The wait was added after this failure, and 49 and 50 ran only with it, so the cause (mutter grabs the new binding late) is a guess.
+- 2026-12-18: images cost 1.1 GB (48), 1.25 GB (49) and 1.24 GB (50), 4.56
+  GB with the base images; each version runs about 1 to 2 minutes after the
+  build.
+
 ## Chepe box
 
 - 2026-12-18: the box has no `zip` binary. Package with Python's zipfile or

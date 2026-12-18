@@ -267,6 +267,9 @@ export default class SmokeHelper extends Extension {
         const again = await this._waitFor(() => Main.panel.statusArea[UUID], 4000);
         this._check('enable again with a shortcut set', again);
 
+        // A key pressed the instant the extension re-enables was missed once
+        // on GNOME 48; the binding is probably grabbed a moment late.
+        await wait(500);
         select('Hola otra vez');
         payloads.length = 0;
         const keyboard = global.stage.context.get_backend().get_default_seat()
