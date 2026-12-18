@@ -80,9 +80,13 @@ Add a line whenever a real run shows something new.
   "custom_instructions": ["..."]}` answers 200 and the tone changes (usted,
   no "tío"). `ES-419` works too but picks Mexican words ("recámara"). Docs:
   up to 10 instructions of 300 characters each.
-- 2026-12-18: the 1.4.0 request shape (JSON body, header auth, 400 retry
-  without the note) is proven only against the local fake DeepL in the
-  smoke test, not against DeepL itself.
+- 2026-12-18 14:40 UTC, seen by the parent chat: 1.4.0 `lib/keyring.js` and
+  `lib/translator.js` run under gjs on bluefin with Juan's real oo7 keyring
+  and Free key. Key found. EN to ES with a tico note: 200, "cuarto", usted.
+  ES to EN, target `EN`, with a note: 200, styleNoteSkipped=false, so `EN`
+  accepts custom instructions. Usage call: 7365 of 500000 characters.
+- 2026-12-18: the 400 retry without the note is proven only against the
+  local fake DeepL in the smoke test.
 
 - Header auth `Authorization: DeepL-Auth-Key KEY` is required (query-string
   auth stopped working in 2025-11; commit `d4954ae`).
