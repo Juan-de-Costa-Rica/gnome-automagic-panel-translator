@@ -20,11 +20,13 @@ The extension picks the direction for you. Text in another language goes to your
 | Release tags | `plus-v1.4.0` | `v1.4.0` |
 | Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
 | Shortcut | Super+T | None until you set one |
-| Copy | "Copy to clipboard" button, plus auto-copy per direction | "Copy to clipboard" button |
+| Copy | "Copy to clipboard" button, plus auto-copy per direction (replaces the clipboard; secondary language on by default, main language off) | "Copy to clipboard" button |
 | Clipboard fallback | Optional, off by default | No |
 | Style notes | Yes | Yes |
 
-Plus is the full edition. It does things the extensions.gnome.org rules do not allow, so it is distributed from GitHub only. The standard edition follows those rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. The two use different IDs and settings, so installing one never overwrites the other. Enable only one at a time. Both share one DeepL key.
+Plus is the full edition. It does things the extensions.gnome.org rules do not allow, so it is distributed from GitHub only. The standard edition follows those rules: it reads your selection and contacts DeepL only after you click a control that says so, or press a shortcut you set. The two use different IDs and settings, so installing one never overwrites the other. They can run together without clashing (separate settings and shortcuts, one shared key), but you would see two panel icons, so enable one. Both share one DeepL key.
+
+Coming from the standard edition? The `plus` branch has `tools/migrate-settings-to-plus.sh` for the move.
 
 ## Style notes
 
