@@ -5,20 +5,33 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.4.2] - 2026-12-18
+## [1.5.0] - 2026-12-18
 
-A calmer popup and tidier Preferences. What the extension reads and sends has not changed.
+This edition has a new name: **Automagic Panel Translator (CTT Edition)**. CTT means Click To Translate: it reads your selection and contacts DeepL only when you click "Translate selected text" or press a shortcut you set. It is the edition for extensions.gnome.org (not approved yet). The full edition, which translates as soon as you open the menu, now carries the plain name "Automagic Panel Translator" and lives on the `main` branch. What this edition reads and sends has not changed. 1.5.0 also brings the popup and Preferences work of 1.4.2, which was never released on its own.
 
 ### Changed
+- **New identity:** uuid `automagic-panel-translator-ctt@juan-de-costa-rica`, settings schema and path `org.gnome.shell.extensions.automagic-panel-translator-ctt`, gettext domain `automagic-panel-translator-ctt`, shortcut setting `ctt-translate-shortcut`. The name shows in the metadata and the Preferences window title; the popup header still says "Automagic Panel Translator".
+- **Panel icon:** the speech bubbles gain a small pointer, so you can tell this edition from the main one at a glance.
+- **Branch and tags:** this edition moved from GitHub branch `main` to `ctt`, and its tags from `v*` to `ctt-v*`.
+- **Report a problem** in Preferences opens the issue tracker directly, not a path under this edition's branch.
+
+### What users of 1.4.x must do
+- **You used the 1.4.x standard edition** (`automagic-panel-translator@juan-de-costa-rica`): that ID now belongs to the main edition. To keep Click To Translate, run `gnome-extensions uninstall automagic-panel-translator@juan-de-costa-rica`, install the `ctt-v1.5.0` zip, and set your preferences again (languages, formality, style notes, shortcut). Your DeepL key is kept: both editions read the same keyring entry.
+- **You used Plus:** see the main edition's changelog on the `main` branch.
+
+### Also in 1.5.0 (first shipped here; was 1.4.2)
+
+#### Changed
 - **Popup layout:** one width (420 px) whatever the text, and one spacing rhythm (12 px between sections, 6 px between rows). The title is smaller and lighter. Before the first click the popup shows only the title, the "Translate selected text" button and one hint line: "Sends your selection (primary clipboard) to DeepL." The rest appears with the first result or message.
 - **Source preview:** at most two lines, cut with an ellipsis. The full text is still sent.
 - **Language pill:** the secondary language moved from a lone "Secondary language: …" line to a small pill with a cycle icon, on the same row as "English → Spanish". It shows only when the result went into a secondary language and there is more than one to choose from.
 - **Copy button:** a compact "Copy to clipboard" pill, right-aligned; after a copy it says "Copied" with a check.
 - **Preferences:** two pages, "General" and "Style notes"; Alt+G and Alt+S switch between them. The shortcut row shows the keys as a compact label with an icon button to clear it. Shorter subtitles. A new "About" group shows the version and opens the website, the source code and the issue tracker when you click a row. "Check usage" stays clickable while a check runs, so keyboard focus is not lost; a second click during a check does nothing.
 
-### Added
+#### Added
 - Smoke checks for the new layout: idle popup, pill hidden for a result in the main language or with one secondary language and shown with three, preview at most two lines, same popup width for short and long results, the theme icons the popup uses on GNOME 48 to 51, and the About links (opened in a stand-in browser that only records the address).
 - `tools/screenshot.sh` drives the real popup of either edition with a fake DeepL client, for any state: idle, result, long result, nothing selected, several languages, light or dark.
+- Smoke checks for the rename: the popup header text and the Preferences window title.
 
 ## [1.4.1] - 2026-12-18
 

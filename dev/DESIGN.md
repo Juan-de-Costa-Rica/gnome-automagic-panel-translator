@@ -1,65 +1,92 @@
 # Design: two editions of Automagic Panel Translator
 
-Decided 2026-12-18 by the chepe agent with Juan's full autonomy on the
-project ("You have full autonomy to make decisions about the project and the
-direction of both branches"). Change a decision here, with the new fact that
-changed it, before code moves away from it.
+Decided 2026-12-18 with Juan's full autonomy on the project ("You have full
+autonomy to make decisions about the project and the direction of both
+branches"). Change a decision here, with the new fact that changed it, before
+code moves away from it. Sections dated before 1.5.0 keep the names of their
+time: "EGO edition" or "standard" for today's CTT Edition, "Plus" for today's
+main edition.
 
 ## Goal
 
-1. The extension works again on bluefin (GNOME 51). Done in `e1d5fa6`.
+1. The extension works again on GNOME 51. Done in `e1d5fa6`.
 2. Two editions, both public on GitHub:
-   - **Automagic Panel Translator** (branch `main`): follows every
-     extensions.gnome.org rule, and gets submitted there.
-   - **Automagic Panel Translator Plus** (branch `plus`): Juan's daily
-     driver, with the conveniences EGO rejects. Installed from GitHub only.
+   - **Automagic Panel Translator** (branch `main`): the main edition and
+     Juan's daily driver, with the conveniences EGO rejects. Installed from
+     GitHub only.
+   - **Automagic Panel Translator (CTT Edition)** (branch `ctt`): CTT means
+     Click To Translate. Follows every extensions.gnome.org rule, and gets
+     submitted there.
 3. A short product site on GitHub Pages and release zips for both editions.
 
 ## Why two branches, not one tree with a flag
 
 Juan asked for branches. EGO reviewers read every line of the zip, so the EGO
-zip must not carry dormant auto-send code behind a flag. `plus` is `main` plus
-a short stack of feature commits; `main` merges into `plus` after each EGO
-change, never the other way. Keep Plus changes small and local so the merge
-stays easy.
+zip must not carry dormant auto-send code behind a flag. `main` is `ctt` plus
+a short stack of feature commits; `ctt` merges into `main` after each change,
+never the other way. Keep main-only changes small and local so the merge
+stays easy: they live in files `ctt` lacks where they can
+(`lib/autoPrefs.js`, `tools/smoke-helper-main/`, `tools/migrate-settings.sh`).
 
-## Why Plus has its own UUID
+## Names (renamed in 1.5.0)
 
-GNOME's extension updater matches by UUID. If Plus kept the EGO UUID, an
-approved EGO release would overwrite Juan's Plus install on the next update
-check. So:
+Until 1.4.x the EGO edition had the plain names and the full edition was
+"Plus". In 1.5.0 Juan made the full edition the main product, with the plain
+names, and named the EGO edition the "CTT Edition": CTT means Click To
+Translate. He rejected "Lite", because the edition is not less, it waits for
+a click, and "GNOME Extensions edition", because both are GNOME extensions.
+Nobody outside used the 1.4.x zips yet, so a clean break cost least then.
 
-| | EGO edition (`main`) | Plus (`plus`) |
+| | Main edition (`main`) | CTT Edition (`ctt`) |
 |---|---|---|
-| uuid | `automagic-panel-translator@juan-de-costa-rica` (EGO 8709) | `automagic-panel-translator-plus@juan-de-costa-rica` |
-| settings schema | `org.gnome.shell.extensions.automagic-panel-translator` | `org.gnome.shell.extensions.automagic-panel-translator-plus` |
-| gettext domain | `automagic-panel-translator` | `automagic-panel-translator-plus` |
-| keyring schema | `org.gnome.shell.extensions.automagic-panel-translator` | the same one, on purpose: one DeepL key serves both |
-| shortcut settings key | `translate-shortcut` | `plus-translate-shortcut` |
+| name | Automagic Panel Translator | Automagic Panel Translator (CTT Edition) |
+| uuid | `automagic-panel-translator@juan-de-costa-rica` | `automagic-panel-translator-ctt@juan-de-costa-rica` |
+| settings schema and path | `org.gnome.shell.extensions.automagic-panel-translator` | `org.gnome.shell.extensions.automagic-panel-translator-ctt` |
+| gettext domain | `automagic-panel-translator` | `automagic-panel-translator-ctt` |
+| shortcut settings key | `translate-shortcut` | `ctt-translate-shortcut` |
+| keyring schema | `org.gnome.shell.extensions.automagic-panel-translator`, attribute `api-key=translator` | the same one, on purpose: one DeepL key serves both |
+| tags | `v1.5.0` (Latest) | `ctt-v1.5.0` |
+| panel icon | two speech bubbles | the same, with a small pointer |
+
+- **Own uuid per edition.** GNOME's extension updater matches by uuid, so an
+  approved EGO release must never overwrite a main-edition install. EGO
+  listing 8709 holds the plain uuid and was never approved; it stays, as it
+  reserves that uuid, now the main edition's. The CTT Edition goes to EGO as
+  a new listing.
+- **Own shortcut key name.** `Main.wm.addKeybinding` names are global in the
+  shell. Two extensions that bind the same name clash: the second add fails,
+  and removing one removes the other.
+- **One header.** The popup header of both editions says "Automagic Panel
+  Translator"; the long name shows in the metadata and the Preferences
+  window title.
+- **Migration.** `tools/migrate-settings.sh` (main edition only) copies the
+  old Plus settings into the main path, keeps only keys the schema knows,
+  maps `plus-translate-shortcut` to `translate-shortcut`, saves a backup and
+  prints the undo. CTT Edition users set their preferences again.
 
 Both can be installed and enabled at once without clashing (different panel
 item ids, settings and keybinding names; proven in a headless GNOME 51.1
-shell, `dev/FACTS.md`). Two icons in the panel is clutter, so the docs still
-say to enable one. No prefs note about the other edition: the side-by-side
-run showed nothing breaks, so the note would solve no problem.
+shell). Two icons in the panel is clutter, so the docs still say to enable
+one. No prefs note about the other edition: the side-by-side run showed
+nothing breaks, so the note would solve no problem.
 
 ## Behaviour per edition
 
-The rule for `main`: nothing is read from a selection or clipboard, and
+The rule for `ctt`: nothing is read from a selection or clipboard, and
 nothing is sent to DeepL, until the user clicks a control or presses a
 shortcut whose label says exactly that. Clipboard writes happen only on an
 explicit Copy click. The metadata description declares the selection read,
 the DeepL network call and the clipboard write. This answers reviews 65675,
 65941 and 67908 (`dev/EGO-REVIEWS.md`).
 
-| Behaviour | `main` (EGO) | `plus` |
+| Behaviour | `ctt` (CTT Edition, EGO) | `main` (main edition) |
 |---|---|---|
 | Open the popup | shows a button "Translate selected text" and one hint line; reads nothing | reads the selection and translates at once; the same selection with the same settings reuses the shown result; no Translate button and no hint (the disclosure opens the "Automatic actions" group in prefs) |
-| Source of text | PRIMARY selection, read on the click | PRIMARY; optional fallback to CLIPBOARD when nothing is selected (`clipboard-fallback`, off) |
+| Source of text | PRIMARY selection, read on the click | PRIMARY; optional fallback to CLIPBOARD when nothing is selected (`clipboard-fallback`, off); a clipboard that still holds the last result we wrote counts as nothing |
 | Keyboard shortcut | off by default; the user sets one in prefs, whose label says it sends the selection to DeepL | Super+T by default |
 | Copy result | a "Copy to clipboard" button | same button, plus `auto-copy-to-main` (off) and `auto-copy-to-secondary` (on) |
 | Close after shortcut + copy | no | `close-after-shortcut-copy`, off |
-| Language cycle | a pill on the direction row, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same pill; sends the shown main-language text again, in one request |
+| Language cycle | a pill on the direction row, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same pill; sends the shown main-language text again, in one request; a click while a request runs cancels it and sends again to the new language |
 | Quota display in prefs | on a "Check usage" button click | same |
 | Style notes | one optional note per language and one for all languages, sent as DeepL custom instructions | same |
 | Long results | scroll inside a 300 px area | same |
@@ -127,7 +154,7 @@ GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
 - **Long text root cause.** A CSS `min-height` on the result label replaced
   the label's own minimum height; `St.Viewport` sizes scroll content by
   `MAX(min_height, visible height)`, so the content never grew past 300 px.
-  `min-height` now sits on the scroll view. See `dev/FACTS.md`.
+  `min-height` now sits on the scroll view.
 
 ## Decisions taken while building Plus (2026-12-18)
 
@@ -147,7 +174,7 @@ text, get translation" faster and calmer.
   something old or private, such as a password, that the user never meant
   to send. Improved: clipboard text equal to the shown result counts as
   nothing, so an auto-copied result is not translated back on the next open.
-- **Super+T: kept.** Free on bluefin (`dev/FACTS.md`).
+- **Super+T: kept.** Free in a stock GNOME 51 session.
 - **Close after shortcut + copy: kept, off by default.** It closes only when
   the shortcut started the translation and auto-copy copied the result.
   Errors and uncopied results keep the popup open, so a failure is never
@@ -164,8 +191,8 @@ text, get translation" faster and calmer.
   `'prefer_less'`, as Juan uses it.
 - **Merge-friendly layout.** The Plus prefs group lives in
   `lib/plusPrefs.js` and its test in `tools/smoke-helper-plus/`, files that
-  `main` lacks, so merges from `main` touch few Plus lines. See
-  `dev/BRANCHES.md`.
+  `main` lacks, so merges from `main` touch few Plus lines. (Renamed in
+  1.5.0 to `lib/autoPrefs.js` and `tools/smoke-helper-main/`.)
 
 ## Supported GNOME versions
 
@@ -177,15 +204,19 @@ is async. Keep `disable()` sync.
 
 ## Release layout
 
-- Tags: `v1.4.0` for the EGO edition, `plus-v1.4.0` for Plus.
-- Zip names: `automagic-panel-translator@juan-de-costa-rica.v1.4.0.zip` and
-  `automagic-panel-translator-plus@juan-de-costa-rica.v1.4.0.zip`.
+- Tags: `v1.5.0` for the main edition (marked Latest), `ctt-v1.5.0` for the
+  CTT Edition. The release workflow builds each from its branch, checks the
+  tag against `version-name`, and takes the release notes from that
+  version's CHANGELOG section.
+- Zip names: `automagic-panel-translator@juan-de-costa-rica.v1.5.0.zip` and
+  `automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.0.zip`.
 - One packaging script per branch, `tools/package.sh [OUT_DIR]`, that needs
   no `zip` binary (Python zipfile), puts files at the zip root, and never
   ships `gschemas.compiled`, dev files or docs. It ships `LICENSE`.
 - `tools/smoke-headless.sh ZIP` is the real-shell proof: it drives the popup,
   the keyring, the shortcut and Preferences in a throwaway headless shell,
-  against a local fake DeepL (`tools/smoke-helper/`).
+  against a local fake DeepL (`tools/smoke-helper/` for the CTT Edition,
+  `tools/smoke-helper-main/` for the main edition).
 - GitHub Pages serves `docs/` from `main`. The site covers both editions.
 
 ## Out of scope

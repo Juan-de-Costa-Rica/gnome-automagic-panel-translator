@@ -22,7 +22,7 @@
 # product's branch), else tools/smoke-helper.
 #
 # Usage: tools/smoke-headless.sh path/to/extension.zip [--load-only] [--with OTHER.zip]... [seconds]
-# Run it where gnome-shell is installed (bluefin), not on the chepe box.
+# Run it on a GNOME desktop where gnome-shell is installed.
 # Exit: 0 when every extension is ACTIVE, the log has no JS error and every
 # helper check passed; 1 otherwise.
 set -u
