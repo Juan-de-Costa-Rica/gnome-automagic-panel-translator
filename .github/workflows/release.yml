@@ -1,0 +1,73 @@
+# Build the extension zip and attach it to a GitHub release.
+#
+#   tag v1.4.0       builds the standard edition (must be on branch main)
+#   tag plus-v1.4.0  builds the Plus edition (must be on branch plus)
+#
+# The same file works on both branches. It calls tools/package.sh, which each
+# branch ships, and checks that the tag matches version-name in metadata.json.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+      - 'plus-v*'
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      TAG: ${{ github.ref_name }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check the tag, the branch and the version
+        run: |
+          set -eu
+          case "$TAG" in
+            plus-v*) branch=plus; version=${TAG#plus-v}; edition='Plus';     pattern='plus-v*'; latest=false ;;
+            v*)      branch=main; version=${TAG#v};      edition='Standard'; pattern='v*';      latest=true ;;
+            *) echo "Unexpected tag: $TAG" >&2; exit 1 ;;
+          esac
+          if ! git branch -r --contains "$GITHUB_SHA" | grep -qx "  origin/$branch"; then
+            echo "Tag $TAG is not on branch $branch." >&2
+            exit 1
+          fi
+          meta=$(python3 -c 'import json; print(json.load(open("metadata.json"))["version-name"])')
+          if [ "$meta" != "$version" ]; then
+            echo "Tag says $version but metadata.json says $meta." >&2
+            exit 1
+          fi
+          echo "EDITION=$edition" >> "$GITHUB_ENV"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "LATEST=$latest" >> "$GITHUB_ENV"
+          # Release notes compare against the previous tag of the same edition.
+          prev=$(git tag --list "$pattern" --sort=-v:refname | awk -v t="$TAG" 'f{print; exit} $0==t{f=1}')
+          echo "PREV_TAG=$prev" >> "$GITHUB_ENV"
+
+      - name: Build the zip
+        run: |
+          set -eu
+          bash tools/package.sh dist
+          ls -l dist
+          test "$(find dist -maxdepth 1 -name '*.zip' | wc -l)" -eq 1
+
+      - name: Create the release
+        run: |
+          set -eu
+          zip=$(find dist -maxdepth 1 -name '*.zip')
+          args=(--title "$EDITION edition $VERSION" --generate-notes --verify-tag --latest="$LATEST")
+          if [ -n "$PREV_TAG" ]; then
+            args+=(--notes-start-tag "$PREV_TAG")
+          fi
+          gh release create "$TAG" "$zip" "${args[@]}"

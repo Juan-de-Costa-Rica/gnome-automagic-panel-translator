@@ -1,0 +1,28 @@
+name: Feature request
+description: Suggest a change or a new option.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        The standard edition follows the extensions.gnome.org rules. It cannot read the selection or send text without a user click. Features that break that rule can go in the Plus edition.
+  - type: dropdown
+    id: edition
+    attributes:
+      label: Which edition?
+      options:
+        - Standard
+        - Plus
+        - Both
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem do you have?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like to see?
