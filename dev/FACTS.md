@@ -200,9 +200,16 @@ extension zip is the 1.4.0 build from `79fb267`.
   unsupported language with a note has never been seen, so that branch is
   proven only against the fake.
 - 2026-12-18, 1.4.1 (all-languages note): the request now sends
-  `custom_instructions: [allNote, languageNote]`. A real request with two
-  instructions has not been sent; the docs allow 10 of 300 characters each,
-  and the probe above used one. Unproven on the real thing.
+  `custom_instructions: [allNote, languageNote]`. Proven at
+  about 19:55 UTC the same day, seen by the parent chat: 1.4.1 `lib/translator.js`
+  run under gjs on bluefin with Juan's keyring sent `[allNote, languageNote]`
+  and got 200, nothing skipped, "cuarto" kept. An all-languages note with
+  target FI answered 200. A 301-character all note is trimmed before
+  sending, so no 400.
+- 2026-12-18 19:50 UTC, GitHub: `v1.4.1` and `plus-v1.4.1` released; GitHub's
+  generated notes held only a compare link, so each release body is set from
+  its CHANGELOG section (`gh release edit TAG --notes-file`). Downloads at
+  19:55: 3 per 1.4.0 asset, 0 per 1.4.1.
 
 - Header auth `Authorization: DeepL-Auth-Key KEY` is required (query-string
   auth stopped working in 2025-11; commit `d4954ae`).

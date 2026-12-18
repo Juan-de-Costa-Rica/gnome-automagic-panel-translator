@@ -15,43 +15,40 @@ Current state only; rewrite it, do not append. History lives in git.
   (every reviewer comment), `dev/EGO-CHECKLIST.md` (how 1.4.0 meets each
   rule), `dev/FACTS.md` (facts from real runs).
 
-## State (2026-12-18)
+## State (2026-12-18, evening)
 
-- `main` is the EGO edition 1.4.1 (landed `8f4382d`): reads and sends only
-  on a click or a user-set shortcut, copies only on "Copy to clipboard",
-  style notes per language, long results scroll, own panel icon
-  `icons/automagic-translate-symbolic.svg`. A 400 drops the style note only
-  when DeepL's message matches `/instruction/i`; the hint shows DeepL's words.
-- 1.4.1 also has a style note for all languages (`style-note-all`, first row
-  of the Style notes group); the request sends `custom_instructions:
-  [allNote, languageNote]`, empty ones left out, and a refusal drops both.
-  Never sent to the real DeepL with two instructions (`dev/FACTS.md`).
-- Proven in headless shells, 2026-12-18 (`tools/smoke-headless.sh`, 60 of 60
-  checks): GNOME 51.1 on the bluefin host, 48.7, 49.10 and 50.6 in podman
-  (`tools/smoke-versions.sh`). The checks include typing into Preferences
-  with a virtual keyboard (paste a key and Enter, capture a shortcut, type a
-  style note, Check usage against the fake DeepL) and both 400 cases with
-  DeepL's real bodies (`dev/FACTS.md`).
-- Real DeepL: the 1.4.0 keyring and translator modules ran under gjs on
-  bluefin with Juan's key; translations with style notes answered 200, `EN`
-  included. 13 target languages took a note without a 400.
-- Unproven on the real thing: a 400 that refuses a note for a language
-  (never seen); the 1.4.1 icon and flow in Juan's live session; a light
-  panel (the stock panel is dark).
-- Plus 1.4.0 (not 1.4.1; no all-languages note) is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
-  `26112c07`, installed in `~/.local/share/gnome-shell/extensions`, settings
-  migrated with `tools/migrate-settings-to-plus.sh` (Super+W, ES,
-  prefer_less, auto-copy to secondary). Plus is enabled; the EGO uuid is
-  disabled (its install is the 1.3.1 GNOME 51 build). Live at Juan's next
-  login: unproven on the real thing until he logs in and uses it. Rollback:
-  `~/.archive/2026-12-18/apt-rollback.sh` on bluefin.
-- Plus lives in its own repo of this Project, not a branch: on the box
-  `chepe/gnome-automagic-panel-translator-plus` (Project repo `plus`, land by
-  push). Its `main` is Plus: 10 Plus commits on core `79fb267`. On GitHub it
-  will be the branch `plus`. The box refused a session push to
-  `refs/heads/plus`, and `chepe-agent land` lands only `main`. See
-  `dev/BRANCHES.md`.
-- Next: Juan logs in and checks Plus; site, GitHub release, EGO upload.
+- Released on GitHub, 19:50 UTC: `v1.4.1` (standard, Latest, asset sha256
+  `031dadd3...`) and `plus-v1.4.1` (Plus, `813a35c5...`). Both assets are
+  byte-identical to zips built from core `8b5e5df` and Plus `cca067a`. Lint
+  was green on both branches before tagging. All four 1.4.x release bodies
+  were replaced with their CHANGELOG sections; Plus 1.4.0 notes were
+  written by hand, because the Plus CHANGELOG held none (now fixed there).
+- Downloads at 19:55 UTC: 3 per 1.4.0 asset (our own checks), 0 per 1.4.1.
+- `main` is the EGO edition 1.4.1: reads and sends only on a click or a
+  user-set shortcut, copies only on "Copy to clipboard", style notes per
+  language plus one for all languages (`style-note-all`; request sends
+  `custom_instructions: [allNote, languageNote]`, empty ones left out; a
+  refusal drops both), long results scroll, own panel icon
+  `icons/automagic-translate-symbolic.svg`.
+- Proven: headless smoke 60 of 60 on GNOME 48 to 51 (`tools/smoke-headless.sh`,
+  `tools/smoke-versions.sh`); Plus 1.4.1 zip 62 of 62 on GNOME 51. Real
+  DeepL run of 1.4.1 `lib/translator.js` under gjs on bluefin with Juan's
+  keyring: two instructions answered 200, nothing skipped; all-note with FI
+  target 200; a 301-character all note is trimmed before sending (no 400).
+  See `dev/FACTS.md`.
+- Deployed on bluefin: Plus 1.4.1 (zip `813a35c5`), installed 19:57 UTC,
+  settings kept, live at Juan's next login. Rollback:
+  `~/.archive/2026-12-18/apt-rollback-plus-1.4.0.sh`. The EGO uuid is
+  disabled there (its install is the 1.3.1 GNOME 51 build).
+- Unproven on the real thing: Plus 1.4.1 and its icon in Juan's live session;
+  a 400 that refuses a note for one language (never seen); a light panel.
+- extensions.gnome.org: Juan's packet is
+  `~/Downloads/Chepe/Automagic-Panel-Translator/` on bluefin (1.4.1 zip and
+  `SUBMIT-EGO.md`; 1.4.0 in `old-1.4.0/`). Upload is Juan's step.
+- Plus lives in its own repo of this Project (`plus`, land by push), not a
+  branch; on GitHub it is the branch `plus`. See `dev/BRANCHES.md`.
+- Next: Juan uploads to EGO; Juan logs in and checks Plus; the editions may
+  be renamed.
 
 ## How to build and test
 
