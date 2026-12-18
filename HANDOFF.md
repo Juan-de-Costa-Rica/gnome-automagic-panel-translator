@@ -17,20 +17,24 @@ Current state only; rewrite it, do not append. History lives in git.
 
 ## State (2026-12-18)
 
-- `main` is the EGO edition 1.4.0: reads and sends only on a click or a
-  user-set shortcut, copies only on "Copy to clipboard", style notes per
-  language, long results scroll. Proven in a headless GNOME 51.1 shell on
-  bluefin (`tools/smoke-headless.sh`, 40 of 40 checks).
+- `main` is the EGO edition 1.4.1 (landed `8f4382d`): reads and sends only
+  on a click or a user-set shortcut, copies only on "Copy to clipboard",
+  style notes per language, long results scroll, own panel icon
+  `icons/automagic-translate-symbolic.svg`. A 400 drops the style note only
+  when DeepL's message matches `/instruction/i`; the hint shows DeepL's words.
+- Proven in headless shells, 2026-12-18 (`tools/smoke-headless.sh`, 54 of 54
+  checks): GNOME 51.1 on the bluefin host, 48.7, 49.10 and 50.6 in podman
+  (`tools/smoke-versions.sh`). The checks include typing into Preferences
+  with a virtual keyboard (paste a key and Enter, capture a shortcut, type a
+  style note, Check usage against the fake DeepL) and both 400 cases with
+  DeepL's real bodies (`dev/FACTS.md`).
 - Real DeepL: the 1.4.0 keyring and translator modules ran under gjs on
   bluefin with Juan's key; translations with style notes answered 200, `EN`
-  included (`dev/FACTS.md`).
-- Also proven, 2026-12-18: GNOME 48.7, 49.10 and 50.6, each 40 of 40 on one run (48 flaked once
-  before a wait was added), in
-  podman on bluefin (`tools/smoke-versions.sh`, `dev/FACTS.md`).
-- Unproven: the 400 retry without the
-  note against DeepL itself; typing in Preferences (the window opens and
-  renders, nothing types into it); Juan's live session.
-- Plus 1.4.0 is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
+  included. 13 target languages took a note without a 400.
+- Unproven on the real thing: a 400 that refuses a note for a language
+  (never seen); the 1.4.1 icon and flow in Juan's live session; a light
+  panel (the stock panel is dark).
+- Plus 1.4.0 (not 1.4.1) is deployed on bluefin (2026-12-18 18:10 UTC): zip sha256
   `26112c07`, installed in `~/.local/share/gnome-shell/extensions`, settings
   migrated with `tools/migrate-settings-to-plus.sh` (Super+W, ES,
   prefer_less, auto-copy to secondary). Plus is enabled; the EGO uuid is
