@@ -254,6 +254,10 @@ export default class SmokeHelperMain extends Extension {
             JSON.stringify(payloads));
         this._check('direction Spanish → English', text('automagic-direction-label') === 'Spanish → English',
             text('automagic-direction-label'));
+        const titleLabel = find(box, byClass('automagic-header-title'));
+        this._check('direction on the top row, in place of the name',
+            find(box, byClass('automagic-direction-label')).mapped && !titleLabel.mapped &&
+            find(box, byClass('automagic-direction-label')).get_parent() === titleLabel.get_parent());
         this._check('foreign text: no auto-copy by default', writes.length === 0, JSON.stringify(writes));
         this._check('copy button offered', button('Copy to clipboard')?.mapped);
         this._check('result in the main language: no language pill', !pill.visible);
@@ -274,9 +278,9 @@ export default class SmokeHelperMain extends Extension {
         this._check('main-language text: result auto-copied to CLIPBOARD',
             writes.length === 1 && writes[0].type === St.ClipboardType.CLIPBOARD && writes[0].text === '[ES] Hello there, friend',
             JSON.stringify(writes));
-        this._check('result in a secondary language: pill shows Spanish, on the direction row',
+        this._check('result in a secondary language: pill shows Spanish, on the bottom row with Copy',
             pillShows('Spanish') && pill.mapped &&
-            find(box, byClass('automagic-direction-label')).get_parent() === pill.get_parent(), pill.accessible_name);
+            find(box, byClass('automagic-copy-button')).get_parent() === pill.get_parent(), pill.accessible_name);
         settings.set_string('available-languages', 'ES');
         await wait(300);
         this._check('one secondary language: no language pill', !pill.visible);
@@ -897,10 +901,10 @@ export default class SmokeHelperMain extends Extension {
             const pillButton = byCls('automagic-lang-button');
             const copyButton = byCls('automagic-copy-button');
             const source = byCls('automagic-source-text');
-            const labels = ['automagic-header-title', 'automagic-direction-label']
-                .map(byCls).concat([find(pillButton, a => a instanceof St.Label), find(copyButton, a => a instanceof St.Label)]);
+            const labels = [byCls('automagic-direction-label'),
+                find(pillButton, a => a instanceof St.Label), find(copyButton, a => a instanceof St.Label)];
             const sourceLines = source.clutter_text.get_layout().get_line_count();
-            this._check(`text scaling ${factor}: header, direction, pill and copy labels not cut off`,
+            this._check(`text scaling ${factor}: direction, pill and copy labels not cut off`,
                 labels.every(fullLabel), labels.map(l => `${l?.text}:${fullLabel(l)}`).join(' | '));
             this._check(`text scaling ${factor}: pill and copy button inside the popup`,
                 inside(pillButton) && inside(copyButton), `pill=${inside(pillButton)} copy=${inside(copyButton)} box=${translatorBox.width}`);

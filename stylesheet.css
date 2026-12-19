@@ -1,6 +1,8 @@
 /* Automagic Panel Translator: popup styles. One rhythm: 12px between sections,
-   6px between rows of a section. Secondary text is faded in indicator.js by
-   opacity, so these rules hold for light and dark popups alike. */
+   8px between rows of a section. Secondary text is faded in indicator.js by
+   opacity, so these rules hold for light and dark popups alike. Three levels:
+   a small semibold label on the top row, the muted source with a bar, and
+   the result box, which stays the strongest. */
 
 .popup-menu-item.automagic-menu-item {
     padding: 6px 12px 10px 12px;
@@ -13,12 +15,12 @@
 }
 
 .automagic-section {
-    spacing: 6px;
+    spacing: 8px;
 }
 
-.automagic-header-title {
-    font-weight: normal;
-    font-size: 0.9em;
+.automagic-header-label {
+    font-weight: 600;
+    font-size: 0.85em;
 }
 
 .automagic-small-icon {
@@ -38,19 +40,28 @@
 }
 
 .automagic-hint-label,
-.automagic-direction-label,
-.automagic-note-hint,
-.automagic-source-text {
+.automagic-note-hint {
     font-size: 0.9em;
 }
 
 /* At most two lines: Pango ellipsizes a wrapped label at its allocated height. */
 .automagic-source-text {
+    font-size: 0.95em;
     max-height: 2.8em;
 }
 
-.automagic-meta-row {
-    spacing: 6px;
+.automagic-source-row {
+    spacing: 8px;
+}
+
+.automagic-source-bar {
+    width: 2px;
+    border-radius: 1px;
+    background-color: rgba(127, 127, 127, 0.5);
+}
+
+.automagic-bottom-row {
+    spacing: 8px;
 }
 
 .automagic-pill {

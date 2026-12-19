@@ -56,9 +56,9 @@ Nobody outside used the 1.4.x zips yet, so a clean break cost least then.
 - **Own shortcut key name.** `Main.wm.addKeybinding` names are global in the
   shell. Two extensions that bind the same name clash: the second add fails,
   and removing one removes the other.
-- **One header.** The popup header of both editions says "Automagic Panel
-  Translator"; the long name shows in the metadata and the Preferences
-  window title.
+- **One header.** With no result, the popup's top row in both editions says
+  "Automagic Panel Translator"; the long name shows in the metadata and the
+  Preferences window title.
 - **Migration.** `tools/migrate-settings.sh` (main edition only) copies the
   old Plus settings into the main path, keeps only keys the schema knows,
   maps `plus-translate-shortcut` to `translate-shortcut`, saves a backup and
@@ -86,7 +86,7 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 | Keyboard shortcut | off by default; the user sets one in prefs, whose label says it sends the selection to DeepL | Super+T by default |
 | Copy result | a "Copy to clipboard" button | same button, plus `auto-copy-to-main` (off) and `auto-copy-to-secondary` (on) |
 | Close after shortcut + copy | no | `close-after-shortcut-copy`, off |
-| Language cycle | a pill on the direction row, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same pill; sends the shown main-language text again, in one request; a click while a request runs cancels it and sends again to the new language |
+| Language cycle | a pill on the bottom row, left of Copy, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same pill; sends the shown main-language text again, in one request; a click while a request runs cancels it and sends again to the new language |
 | Quota display in prefs | on a "Check usage" button click | same |
 | Style notes | one optional note per language and one for all languages, sent as DeepL custom instructions | same |
 | Long results | scroll inside a 300 px area | same |
@@ -106,6 +106,13 @@ GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
   its hint, then the output. 12 px between sections, 6 px between rows; a
   fixed 420 px width. Secondary text fades by opacity, not a fixed colour,
   so it suits light and dark popups.
+- **Three levels (1.5.1).** 1.4.2 made the header, the source and the
+  direction all dim and small, so they read as one block. Now the top row
+  holds a small semibold label (the direction, or the name with no result)
+  and the gear; the source is reading size, muted, with a 2 px bar; the
+  result box stays the strongest. The pill and Copy share the bottom row.
+  Rows of a section are 8 px apart. The bar is its own widget: St.Label
+  paints no CSS border (seen on GNOME 51.1).
 - **EGO hint** "Sends your selection (primary clipboard) to DeepL.": short,
   and it still names the clipboard, as review 67908.3 asked.
 - **Pill only in writing mode.** A result in the main language does not

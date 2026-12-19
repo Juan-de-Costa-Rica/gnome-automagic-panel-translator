@@ -52,10 +52,11 @@ function find(actor, test) {
 
 /**
  * A stand-in for DeepLTranslator: every request answers APT_SHOT_RESULT,
- * with APT_SHOT_DETECTED (default EN) as the detected source language.
+ * with APT_SHOT_DETECTED (default EN) as the detected source language, or
+ * fails with APT_SHOT_ERROR when that is set.
  */
 const fakeTranslator = {
-    translate: () => Promise.resolve({
+    translate: () => env('APT_SHOT_ERROR') ? Promise.reject(new Error(env('APT_SHOT_ERROR'))) : Promise.resolve({
         text: env('APT_SHOT_RESULT'),
         detectedSourceLang: env('APT_SHOT_DETECTED') || 'EN',
         styleNoteSkipped: false,

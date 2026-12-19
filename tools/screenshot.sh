@@ -13,6 +13,7 @@
 # UUID defaults to the one in the zip's metadata.json. The state comes from:
 #   APT_SHOT_SELECTION  text put in the primary selection ('' = nothing selected)
 #   APT_SHOT_RESULT     the fake translation; APT_SHOT_DETECTED its source language (default EN)
+#   APT_SHOT_ERROR      makes the fake translation fail with this message
 #   APT_SHOT_TRANSLATE  1 clicks "Translate selected text" (CTT Edition; the main product translates on open)
 #   APT_SHOT_LANGUAGES  sets available-languages, for example ES,FR,DE
 #   APT_SHOT_SCROLL     1 scrolls the result halfway down
@@ -35,6 +36,7 @@ cp "$HELPER_DIR"/metadata.json "$HELPER_DIR"/extension.js "$T/data/gnome-shell/e
 export XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run"
 export APT_SHOT_OUT="$T/shot.png" APT_SHOT_UUID="$UUID" APT_SHOT_SCHEME="${APT_SHOT_SCHEME:-}"
 export APT_SHOT_SELECTION="${APT_SHOT_SELECTION:-}" APT_SHOT_RESULT="${APT_SHOT_RESULT:-}" APT_SHOT_DETECTED="${APT_SHOT_DETECTED:-}"
+export APT_SHOT_ERROR="${APT_SHOT_ERROR:-}"
 export APT_SHOT_TRANSLATE="${APT_SHOT_TRANSLATE:-}" APT_SHOT_LANGUAGES="${APT_SHOT_LANGUAGES:-}" APT_SHOT_SCROLL="${APT_SHOT_SCROLL:-}"
 unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 
