@@ -668,7 +668,7 @@ export default class SmokeHelper extends Extension {
     _checkIcons() {
         const theme = new St.IconTheme();
         for (const name of ['emblem-system-symbolic', 'preferences-system-symbolic', 'edit-copy-symbolic',
-            'object-select-symbolic', 'dialog-warning-symbolic'])
+            'object-select-symbolic', 'dialog-warning-symbolic', 'send-to-symbolic', 'input-mouse-symbolic'])
             this._check(`theme has icon ${name}`, theme.lookup_icon(name, 16, 0) !== null);
     }
 

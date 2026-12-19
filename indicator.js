@@ -284,7 +284,7 @@ class TranslatorIndicator extends PanelMenu.Button {
             visible: false,
         });
         this._emptyState.add_child(dim(new St.Icon({
-            icon_name: 'edit-select-all-symbolic',
+            icon_name: 'input-mouse-symbolic',
             style_class: 'automagic-empty-icon',
             x_align: Clutter.ActorAlign.CENTER,
         }), EMPTY_ICON_OPACITY));
@@ -328,7 +328,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._preferencesAction = this._flatButton('preferences-system-symbolic', _('Open Preferences'));
         this._preferencesAction.connect('clicked', () => this._openPreferences());
         footer.add_child(this._preferencesAction);
-        this._accountAction = this._flatButton('web-browser-symbolic', _('Open DeepL account'));
+        this._accountAction = this._flatButton('send-to-symbolic', _('Open DeepL account'));
         this._accountAction.connect('clicked', () => {
             this.menu.close();
             Gio.AppInfo.launch_default_for_uri(DEEPL_ACCOUNT_URL, global.create_app_launch_context(0, -1));
