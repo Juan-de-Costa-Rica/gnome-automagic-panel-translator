@@ -11,8 +11,9 @@ body:
     attributes:
       label: Edition
       options:
-        - Standard (extensions.gnome.org or v-tag zip)
-        - Plus (plus-v-tag zip)
+        - Automagic Panel Translator (v-tag zip)
+        - CTT Edition (ctt-v-tag zip, or extensions.gnome.org)
+        - 1.4.x Plus or standard (before the rename)
     validations:
       required: true
   - type: input

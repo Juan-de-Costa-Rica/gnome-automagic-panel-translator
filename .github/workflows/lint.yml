@@ -1,10 +1,10 @@
 # Lint on every push and pull request with the ESLint config in this repo.
-# The same file works on the main and plus branches.
+# The same file works on the main and ctt branches.
 name: Lint
 
 on:
   push:
-    branches: [main, plus]
+    branches: [main, ctt]
   pull_request:
 
 permissions:
