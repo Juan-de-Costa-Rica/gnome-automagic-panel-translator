@@ -168,17 +168,17 @@ export default class SmokeHelper extends Extension {
         indicator.menu.open();
         await wait(800);
         this._check('menu open and on screen', indicator.menu.isOpen && box.mapped);
-        this._check('popup header says Automagic Panel Translator',
-            text('automagic-header-title') === 'Automagic Panel Translator', text('automagic-header-title'));
+        this._check('no title row; the Preferences button sits in the footer',
+            !find(box, byClass('automagic-header-title')) &&
+            find(box, byClass('automagic-settings-button'))?.get_parent() === find(box, byClass('automagic-footer')));
         this._check('opening the menu reads nothing', reads.length === 0, `reads=${reads.length}`);
         this._check('opening the menu writes nothing', writes.length === 0, `writes=${writes.length}`);
         this._check('translate button labelled', button('Translate selected text'));
         this._check('hint names selection, clipboard and DeepL',
-            text('automagic-hint-label') === 'Sends your selection (primary clipboard) to DeepL.', text('automagic-hint-label'));
+            text('automagic-hint-label') === 'Sends the text you selected (primary clipboard) to DeepL.', text('automagic-hint-label'));
         this._check('no copy button before a result', !button('Copy to clipboard')?.mapped);
         this._check('idle popup: only header, button and hint; output hidden', !output().mapped &&
-            !find(box, byClass('automagic-source-text')).mapped && !pill.mapped &&
-            !button('Translate selected text').has_style_class_name('automagic-translate-button-quiet'));
+            !find(box, byClass('automagic-source-text')).mapped && !pill.mapped);
 
         // The private bus has a fresh, empty secret service.
         await click('Translate selected text', 3000);
@@ -188,8 +188,6 @@ export default class SmokeHelper extends Extension {
             text('automagic-result-label') === 'Set your DeepL API key in Preferences.' &&
             output().has_style_class_name('automagic-error') && button('Open Preferences')?.mapped,
             text('automagic-result-label'));
-        this._check('with output shown, the Translate button turns quiet',
-            button('Translate selected text').has_style_class_name('automagic-translate-button-quiet'));
 
         const keyring = await import(`file://${ext.path}/lib/keyring.js`);
         await keyring.storeApiKey('fake-key:fx');
@@ -245,8 +243,8 @@ export default class SmokeHelper extends Extension {
             JSON.stringify(payloads));
         this._check('direction English → Spanish', text('automagic-direction-label') === 'English → Spanish',
             text('automagic-direction-label'));
-        this._check('direction row right above the result card, name stays on the top row',
-            find(box, byClass('automagic-direction-label')).mapped && find(box, byClass('automagic-header-title')).mapped &&
+        this._check('direction row right above the result card',
+            find(box, byClass('automagic-direction-label')).mapped &&
             find(box, byClass('automagic-direction-label')).get_parent().get_parent() === output().get_parent());
         this._check('result shown', text('automagic-result-label') === '[ES] Hello there, friend',
             text('automagic-result-label'));
@@ -338,8 +336,9 @@ export default class SmokeHelper extends Extension {
             find(box, byClass('automagic-error-icon')).mapped,
             text('automagic-result-label'));
         this._check('400 not about the note: no "translated without it" hint', !find(box, byClass('automagic-note-hint')).visible);
-        this._check('error: no direction row, no footer, card styled as an error',
-            !find(box, byClass('automagic-direction-label')).mapped && !find(box, byClass('automagic-footer')).mapped &&
+        this._check('error: no direction row, no Copy, no action, card styled as an error',
+            !find(box, byClass('automagic-direction-label')).mapped && !find(box, byClass('automagic-copy-button')).mapped &&
+            !button('Open Preferences')?.mapped && !button('Open DeepL account')?.mapped &&
             output().has_style_class_name('automagic-error'));
 
         // The note for all languages goes first, with empty notes left out, and a refusal drops both.

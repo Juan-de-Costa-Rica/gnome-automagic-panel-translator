@@ -217,8 +217,9 @@ export default class SmokeHelperMain extends Extension {
         indicator.menu.open();
         await wait(1500);
         this._check('menu open and on screen', indicator.menu.isOpen && box.mapped);
-        this._check('popup header says Automagic Panel Translator',
-            text('automagic-header-title') === 'Automagic Panel Translator', text('automagic-header-title'));
+        this._check('no title row; the Preferences button sits in the footer',
+            !find(box, byClass('automagic-header-title')) &&
+            find(box, byClass('automagic-settings-button'))?.get_parent() === find(box, byClass('automagic-footer')));
         this._checkPanelIcon(indicator);
         this._check('opening the menu reads the primary selection once',
             reads.length === 1 && reads[0] === St.ClipboardType.PRIMARY, JSON.stringify(reads));
@@ -262,8 +263,8 @@ export default class SmokeHelperMain extends Extension {
             JSON.stringify(payloads));
         this._check('direction Spanish → English', text('automagic-direction-label') === 'Spanish → English',
             text('automagic-direction-label'));
-        this._check('direction row right above the result card, name stays on the top row',
-            find(box, byClass('automagic-direction-label')).mapped && find(box, byClass('automagic-header-title')).mapped &&
+        this._check('direction row right above the result card',
+            find(box, byClass('automagic-direction-label')).mapped &&
             find(box, byClass('automagic-direction-label')).get_parent().get_parent() === output().get_parent());
         this._check('foreign text: no auto-copy by default', writes.length === 0, JSON.stringify(writes));
         this._check('copy button offered', button('Copy')?.mapped);
@@ -346,7 +347,7 @@ export default class SmokeHelperMain extends Extension {
         await reopen();
         this._check('empty selection, fallback off: clipboard not read, nothing sent',
             payloads.length === 0 && !reads.includes(St.ClipboardType.CLIPBOARD) &&
-            text('automagic-result-label') === 'Select some text, then open this menu or press Super+T.',
+            text('automagic-empty-caption') === 'Select text, then press Super+T.',
             `reads=${JSON.stringify(reads)} ${JSON.stringify(payloads)}`);
         settings.set_boolean('clipboard-fallback', true);
         await reopen();
@@ -357,8 +358,8 @@ export default class SmokeHelperMain extends Extension {
         payloads.length = 0;
         await reopen();
         this._check('fallback skips the result copied with the Copy button',
-            payloads.length === 0 && text('automagic-result-label') === 'Select some text, then open this menu or press Super+T.',
-            `${JSON.stringify(payloads)} ${text('automagic-result-label')}`);
+            payloads.length === 0 && text('automagic-empty-caption') === 'Select text, then press Super+T.',
+            `${JSON.stringify(payloads)} ${text('automagic-empty-caption')}`);
         // A result of several paragraphs, auto-copied, must not go back to DeepL on later opens.
         select('Hello first paragraph.\n\nHello second paragraph.');
         await reopen();
@@ -372,13 +373,14 @@ export default class SmokeHelperMain extends Extension {
             written.includes('\n\n') && reads.filter(r => r === St.ClipboardType.CLIPBOARD).length === 2 && payloads.length === 0,
             `written=${JSON.stringify(written)} reads=${JSON.stringify(reads)} ${JSON.stringify(payloads)}`);
         settings.set_boolean('clipboard-fallback', false);
-        this._check('nothing selected: only the result box speaks, no source, direction or copy',
+        this._check('nothing selected: an icon and one caption, no card, source, direction or copy',
+            find(box, byClass('automagic-empty-caption')).mapped && !output().mapped &&
             !find(box, byClass('automagic-source-text')).visible && !find(box, byClass('automagic-direction-label')).visible &&
             !button('Copy')?.visible && !button('Copied')?.visible);
         settings.set_strv('translate-shortcut', []);
         await reopen();
         this._check('nothing selected, no shortcut set: message leaves the shortcut out',
-            text('automagic-result-label') === 'Select some text, then open this menu.', text('automagic-result-label'));
+            text('automagic-empty-caption') === 'Select text, then open this menu.', text('automagic-empty-caption'));
         settings.reset('translate-shortcut');
 
         select(LONG_TEXT.repeat(2));
@@ -913,11 +915,13 @@ export default class SmokeHelperMain extends Extension {
             const pillButton = byCls('automagic-lang-chips').get_children().at(-1);
             const copyButton = byCls('automagic-copy-button');
             const source = byCls('automagic-source-text');
-            const labels = [byCls('automagic-direction-label'),
-                find(pillButton, a => a instanceof St.Label), find(copyButton, a => a instanceof St.Label)];
+            const labels = [byCls('automagic-direction-label'), find(copyButton, a => a instanceof St.Label)];
+            // A chip draws its code with no St.Label to inspect; it is whole when it got its natural width.
+            const chipWhole = pillButton.width >= pillButton.get_preferred_width(-1)[1] - 1;
             const sourceLines = source.clutter_text.get_layout().get_line_count();
             this._check(`text scaling ${factor}: direction, chip and copy labels not cut off`,
-                labels.every(fullLabel), labels.map(l => `${l?.text}:${fullLabel(l)}`).join(' | '));
+                labels.every(fullLabel) && chipWhole,
+                `${labels.map(l => `${l?.text}:${fullLabel(l)}`).join(' | ')} chip=${pillButton.width}/${pillButton.get_preferred_width(-1)[1]}`);
             this._check(`text scaling ${factor}: last chip and copy button inside the popup`,
                 inside(pillButton) && inside(copyButton), `pill=${inside(pillButton)} copy=${inside(copyButton)} box=${translatorBox.width}`);
             const shortScaled = translatorBox.width;

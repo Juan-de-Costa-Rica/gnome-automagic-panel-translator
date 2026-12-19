@@ -53,15 +53,18 @@ function find(actor, test) {
 /**
  * A stand-in for DeepLTranslator: every request answers APT_SHOT_RESULT,
  * with APT_SHOT_DETECTED (default EN) as the detected source language, or
- * fails with APT_SHOT_ERROR when that is set.
+ * fails with APT_SHOT_ERROR, with APT_SHOT_ERROR_STATUS as its HTTP status,
+ * when that is set.
  */
 const fakeTranslator = {
-    translate: () => env('APT_SHOT_ERROR') ? Promise.reject(new Error(env('APT_SHOT_ERROR'))) : Promise.resolve({
-        text: env('APT_SHOT_RESULT'),
-        detectedSourceLang: env('APT_SHOT_DETECTED') || 'EN',
-        styleNoteSkipped: false,
-        styleNoteReason: '',
-    }),
+    translate: () => env('APT_SHOT_ERROR')
+        ? Promise.reject(Object.assign(new Error(env('APT_SHOT_ERROR')), {status: Number(env('APT_SHOT_ERROR_STATUS'))}))
+        : Promise.resolve({
+            text: env('APT_SHOT_RESULT'),
+            detectedSourceLang: env('APT_SHOT_DETECTED') || 'EN',
+            styleNoteSkipped: false,
+            styleNoteReason: '',
+        }),
 };
 
 export default class ScreenshotHelper extends Extension {
