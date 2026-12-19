@@ -37,6 +37,7 @@ const DIM_OPACITY = 179;
 // Labels fade less than secondary text, so they read as headings, not as more text.
 const LABEL_OPACITY = 204;
 const EMPTY_ICON_OPACITY = 128;
+const LINE_HEIGHT = 1.4;
 const DEEPL_ACCOUNT_URL = 'https://www.deepl.com/your-account';
 // DeepL answers 403 to a wrong key, which only Preferences can fix, and 456 when the quota is used up.
 const ERROR_ACTIONS = {403: 'preferences', 456: 'account'};
@@ -137,9 +138,14 @@ class TranslatorIndicator extends PanelMenu.Button {
         box.add_child(this._buildIntro());
         box.add_child(this._buildOutput());
         box.add_child(this._buildFooter());
+        // The caption explains the button until the first answer shows; then the answer speaks.
+        this._outputBox.bind_property('visible', this._caption, 'visible',
+            GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN);
 
+        // Not reactive: false, which St styles as insensitive and greys every text in the popup.
         const item = new PopupMenu.PopupBaseMenuItem({
-            reactive: false,
+            activate: false,
+            hover: false,
             can_focus: false,
             style_class: 'automagic-menu-item',
         });
@@ -164,11 +170,11 @@ class TranslatorIndicator extends PanelMenu.Button {
         });
         translateButton.connect('clicked', () => this._translateSelection());
         intro.add_child(translateButton);
-        const caption = dim(new St.Label({
-            text: _('Sends the text you selected (primary clipboard) to DeepL.'),
+        this._caption = dim(new St.Label({
+            text: _('Translates your current selection (primary clipboard) with DeepL.'),
             style_class: 'automagic-hint-label',
         }));
-        intro.add_child(caption);
+        intro.add_child(this._caption);
         return intro;
     }
 
@@ -190,13 +196,12 @@ class TranslatorIndicator extends PanelMenu.Button {
 
         // The CSS max-height on this class makes Pango stop at two lines and ellipsize.
         this._sourceLabel = dim(this._wrappingLabel('', 'automagic-source-text'));
-        // St.Label paints no CSS border, so the bar is a widget of its own; the row shows while the label does.
-        const sourceRow = new St.BoxLayout({style_class: 'automagic-source-row'});
-        sourceRow.add_child(new St.Widget({style_class: 'automagic-source-bar', y_expand: true}));
-        sourceRow.add_child(this._sourceLabel);
-        this._sourceLabel.bind_property('visible', sourceRow, 'visible', GObject.BindingFlags.SYNC_CREATE);
+        this._setLineHeight(this._sourceLabel);
+        // The quiet block is a Bin, not the label's own background, so the fade of the text does not fade it.
+        const sourceBlock = new St.Bin({style_class: 'automagic-source', x_expand: true, child: this._sourceLabel});
+        this._sourceLabel.bind_property('visible', sourceBlock, 'visible', GObject.BindingFlags.SYNC_CREATE);
         this._sourceLabel.visible = false;
-        box.add_child(sourceRow);
+        box.add_child(sourceBlock);
 
         this._resultGroup = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
@@ -232,6 +237,7 @@ class TranslatorIndicator extends PanelMenu.Button {
             x_expand: true,
         });
         this._resultLabel = this._wrappingLabel('', 'automagic-result-label');
+        this._setLineHeight(this._resultLabel);
         // St.Label ellipsizes by default; a long result must keep every line so it can scroll.
         this._resultLabel.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
         // An error shows a warning icon in place of an "Error:" prefix.
@@ -295,6 +301,8 @@ class TranslatorIndicator extends PanelMenu.Button {
         });
         settingsButton.connect('clicked', () => this._openPreferences());
         footer.add_child(settingsButton);
+        // The gear stays alone on the left; whatever the state offers sits on the right.
+        footer.add_child(new St.Widget({x_expand: true}));
 
         this._preferencesAction = this._flatButton('preferences-system-symbolic', _('Open Preferences'));
         this._preferencesAction.connect('clicked', () => this._openPreferences());
@@ -309,8 +317,6 @@ class TranslatorIndicator extends PanelMenu.Button {
 
         this._copyButton = this._flatButton('edit-copy-symbolic', '');
         this._copyButton.add_style_class_name('automagic-copy-button');
-        this._copyButton.x_expand = true;
-        this._copyButton.x_align = Clutter.ActorAlign.END;
         this._copyButton.visible = false;
         this._copyButton.connect('clicked', () => {
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._resultLabel.text);
@@ -413,6 +419,18 @@ class TranslatorIndicator extends PanelMenu.Button {
         label.clutter_text.line_wrap = true;
         label.clutter_text.line_wrap_mode = Pango.WrapMode.WORD_CHAR;
         return label;
+    }
+
+    /**
+     * Give a label of running text a line height of 1.4, which St CSS
+     * cannot set.
+     *
+     * @param {St.Label} label - the label
+     */
+    _setLineHeight(label) {
+        const attributes = new Pango.AttrList();
+        attributes.insert(Pango.attr_line_height_new(LINE_HEIGHT));
+        label.clutter_text.attributes = attributes;
     }
 
     _onShortcut() {
@@ -620,6 +638,7 @@ class TranslatorIndicator extends PanelMenu.Button {
                     style_class: 'automagic-lang-chip',
                     accessible_name: getLanguageName(code),
                     can_focus: true,
+                    y_align: Clutter.ActorAlign.CENTER,
                 });
                 chip.connect('clicked', () => this._chooseSecondaryLanguage(code));
                 this._languageChips.add_child(chip);
@@ -627,7 +646,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         }
         for (const chip of this._languageChips.get_children()) {
             chip.checked = chip.label === chosen;
-            chip.opacity = chip.checked ? 255 : DIM_OPACITY;
+            chip.opacity = chip.checked ? 255 : LABEL_OPACITY;
         }
         this._updateRows();
     }

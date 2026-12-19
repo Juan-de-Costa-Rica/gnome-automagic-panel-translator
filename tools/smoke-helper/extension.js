@@ -175,7 +175,8 @@ export default class SmokeHelper extends Extension {
         this._check('opening the menu writes nothing', writes.length === 0, `writes=${writes.length}`);
         this._check('translate button labelled', button('Translate selected text'));
         this._check('hint names selection, clipboard and DeepL',
-            text('automagic-hint-label') === 'Sends the text you selected (primary clipboard) to DeepL.', text('automagic-hint-label'));
+            text('automagic-hint-label') === 'Translates your current selection (primary clipboard) with DeepL.' &&
+            find(box, byClass('automagic-hint-label')).mapped, text('automagic-hint-label'));
         this._check('no copy button before a result', !button('Copy to clipboard')?.mapped);
         this._check('idle popup: only header, button and hint; output hidden', !output().mapped &&
             !find(box, byClass('automagic-source-text')).mapped && !pill.mapped);
@@ -184,6 +185,7 @@ export default class SmokeHelper extends Extension {
         await click('Translate selected text', 3000);
         this._check('click reads the primary selection once',
             reads.length === 1 && reads[0] === St.ClipboardType.PRIMARY, JSON.stringify(reads));
+        this._check('once output shows, the caption hides', !find(box, byClass('automagic-hint-label')).mapped);
         this._check('no key: asks for one, as an error, with Open Preferences',
             text('automagic-result-label') === 'Set your DeepL API key in Preferences.' &&
             output().has_style_class_name('automagic-error') && button('Open Preferences')?.mapped,
@@ -252,6 +254,14 @@ export default class SmokeHelper extends Extension {
             pillShows('Spanish') && pill.mapped && chips().map(chip => chip.label).join() === 'ES,FR' &&
             find(box, byClass('automagic-direction-label')).get_parent() === pill.get_parent(),
             chips().map(chip => `${chip.label}:${chip.checked}`).join());
+        const directionLabel = find(box, byClass('automagic-direction-label'));
+        const centreY = actor => actor.get_transformed_position()[1] + actor.get_transformed_size()[1] / 2;
+        const fontSize = actor => actor.get_theme_node().get_font().get_size();
+        this._check('direction label and chips: one vertical centre, one font size',
+            chips().every(chip => Math.abs(centreY(chip) - centreY(directionLabel)) <= 1 &&
+                fontSize(chip) === fontSize(directionLabel)),
+            chips().map(chip => `${chip.label}:${centreY(chip)}/${fontSize(chip)}`).join() +
+            ` label:${centreY(directionLabel)}/${fontSize(directionLabel)}`);
         settings.set_string('available-languages', 'ES');
         await wait(300);
         this._check('one secondary language: no language pill', !pill.visible);

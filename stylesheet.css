@@ -1,18 +1,18 @@
-/* Automagic Panel Translator: popup styles. One spacing scale: 12px popup
-   padding, 12px between groups (action, source, result, footer), 6px from a
+/* Automagic Panel Translator: popup styles. One spacing scale: 16px popup
+   padding, 16px between groups (action, source, result, footer), 8px from a
    label to its content. Every group spans the full width, so cards, chips
    and buttons share one left and one right edge. Secondary text is faded in
    indicator.js by opacity, and tints are grey or warm with alpha, so these
    rules hold for light and dark popups alike. The result card leads. */
 
-/* The menu's own content padding adds 6px on every side, which makes 12. */
+/* The menu's own content padding adds 6px on every side, which makes 16. */
 .popup-menu-item.automagic-menu-item {
-    padding: 6px;
+    padding: 10px;
 }
 
 .automagic-translator-box,
 .automagic-output {
-    spacing: 12px;
+    spacing: 16px;
 }
 
 /* A fixed width keeps the popup the same size whatever the text. */
@@ -21,7 +21,7 @@
 }
 
 .automagic-group {
-    spacing: 6px;
+    spacing: 8px;
 }
 
 .automagic-icon {
@@ -29,7 +29,7 @@
 }
 
 .automagic-small-icon {
-    icon-size: 14px;
+    icon-size: 1em;
 }
 
 .button.automagic-translate-button {
@@ -55,22 +55,19 @@
     font-size: 0.9em;
 }
 
-/* At most two lines: Pango ellipsizes a wrapped label at its allocated height. */
+/* At most two lines of 1.4em: Pango ellipsizes a wrapped label at its
+   allocated height. */
 .automagic-source-text {
     font-size: 0.9em;
-    max-height: 2.8em;
+    max-height: 3.2em;
 }
 
-/* The bar sits on the left edge; the gap puts the source text on the
-   result card's text edge. */
-.automagic-source-row {
-    spacing: 10px;
-}
-
-.automagic-source-bar {
-    width: 2px;
-    border-radius: 1px;
-    background-color: rgba(127, 127, 127, 0.75);
+/* A quiet block, lighter than the result card, so the source reads as
+   quoted text and never as an empty field. */
+.automagic-source {
+    padding: 10px;
+    border-radius: 6px;
+    background-color: rgba(127, 127, 127, 0.06);
 }
 
 .automagic-direction-row {
@@ -89,8 +86,9 @@
     background-color: rgba(127, 127, 127, 0.1);
 }
 
+/* The same size as the direction label beside it. */
 .automagic-lang-chip {
-    font-size: 0.85em;
+    font-size: 0.9em;
     min-width: 32px;
     min-height: 26px;
     padding: 0 8px;
@@ -111,6 +109,7 @@
     max-height: 300px;
     background-color: rgba(127, 127, 127, 0.1);
     border-radius: 8px;
+    -st-vfade-offset: 24px;
 }
 
 .automagic-scroll-view.automagic-error {
@@ -124,19 +123,19 @@
 
 /* The wider right padding keeps the overlay scrollbar off the text. */
 .automagic-result-label {
-    padding: 12px 20px 12px 12px;
+    padding: 14px 24px 14px 14px;
 }
 
 /* The label's own padding gives the gap after the icon. */
 .automagic-error-icon {
     icon-size: 16px;
     color: #f66151;
-    padding: 13px 0 0 12px;
+    padding: 15px 0 0 14px;
 }
 
 .automagic-empty-state {
     spacing: 6px;
-    padding: 12px 0;
+    padding-top: 6px;
 }
 
 .automagic-empty-icon {

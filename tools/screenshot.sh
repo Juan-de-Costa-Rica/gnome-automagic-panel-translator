@@ -19,6 +19,7 @@
 #   APT_SHOT_LANGUAGES  sets available-languages, for example ES,FR,DE
 #   APT_SHOT_SCROLL     1 scrolls the result halfway down
 #   APT_SHOT_SCHEME     default, prefer-light or prefer-dark: the shell's color scheme
+#   APT_SHOT_TEXT_SCALE the text scaling factor, for example 1.5
 # Run it on a GNOME desktop where gnome-shell is installed.
 # Exit: 0 when the PNG exists, 1 otherwise.
 set -u
@@ -35,7 +36,7 @@ chmod 700 "$T/run"
 cp "$HELPER_DIR"/metadata.json "$HELPER_DIR"/extension.js "$T/data/gnome-shell/extensions/$HELPER/"
 
 export XDG_DATA_HOME="$T/data" XDG_CONFIG_HOME="$T/config" XDG_CACHE_HOME="$T/cache" XDG_RUNTIME_DIR="$T/run"
-export APT_SHOT_OUT="$T/shot.png" APT_SHOT_UUID="$UUID" APT_SHOT_SCHEME="${APT_SHOT_SCHEME:-}"
+export APT_SHOT_OUT="$T/shot.png" APT_SHOT_UUID="$UUID" APT_SHOT_SCHEME="${APT_SHOT_SCHEME:-}" APT_SHOT_TEXT_SCALE="${APT_SHOT_TEXT_SCALE:-}"
 export APT_SHOT_SELECTION="${APT_SHOT_SELECTION:-}" APT_SHOT_RESULT="${APT_SHOT_RESULT:-}" APT_SHOT_DETECTED="${APT_SHOT_DETECTED:-}"
 export APT_SHOT_ERROR="${APT_SHOT_ERROR:-}" APT_SHOT_ERROR_STATUS="${APT_SHOT_ERROR_STATUS:-}"
 export APT_SHOT_TRANSLATE="${APT_SHOT_TRANSLATE:-}" APT_SHOT_LANGUAGES="${APT_SHOT_LANGUAGES:-}" APT_SHOT_SCROLL="${APT_SHOT_SCROLL:-}"
@@ -47,6 +48,7 @@ dbus-run-session -- bash -c '
   # Bluefin overrides the accent to slate; stock GNOME is blue, which users mostly see.
   gsettings set org.gnome.desktop.interface accent-color blue
   [ -n "$APT_SHOT_SCHEME" ] && gsettings set org.gnome.desktop.interface color-scheme "$APT_SHOT_SCHEME"
+  [ -n "$APT_SHOT_TEXT_SCALE" ] && gsettings set org.gnome.desktop.interface text-scaling-factor "$APT_SHOT_TEXT_SCALE"
   gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800 --wayland-display apt-shot >"'"$T"'/shell.log" 2>&1 &
   PID=$!
   for i in $(seq 1 40); do
