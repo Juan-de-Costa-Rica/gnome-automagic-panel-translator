@@ -56,9 +56,9 @@ Nobody outside used the 1.4.x zips yet, so a clean break cost least then.
 - **Own shortcut key name.** `Main.wm.addKeybinding` names are global in the
   shell. Two extensions that bind the same name clash: the second add fails,
   and removing one removes the other.
-- **One header.** With no result, the popup's top row in both editions says
-  "Automagic Panel Translator"; the long name shows in the metadata and the
-  Preferences window title.
+- **No title in the popup.** Both editions open straight on content; the
+  name shows on the panel button's accessible name, in the metadata and in
+  the Preferences window title.
 - **Migration.** `tools/migrate-settings.sh` (main edition only) copies the
   old Plus settings into the main path, keeps only keys the schema knows,
   maps `plus-translate-shortcut` to `translate-shortcut`, saves a backup and
@@ -86,7 +86,7 @@ the DeepL network call and the clipboard write. This answers reviews 65675,
 | Keyboard shortcut | off by default; the user sets one in prefs, whose label says it sends the selection to DeepL | Super+T by default |
 | Copy result | a "Copy to clipboard" button | same button, plus `auto-copy-to-main` (off) and `auto-copy-to-secondary` (on) |
 | Close after shortcut + copy | no | `close-after-shortcut-copy`, off |
-| Language cycle | a pill on the bottom row, left of Copy, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same pill; sends the shown main-language text again, in one request; a click while a request runs cancels it and sends again to the new language |
+| Language choice | one chip per secondary language beside the direction, shown only when the result went into a secondary language and there are two or more; changes the target only; the next Translate click uses it | same chips; a chip sends the shown main-language text again, in one request; a click while a request runs cancels it and sends again to the new language |
 | Quota display in prefs | on a "Check usage" button click | same |
 | Style notes | one optional note per language and one for all languages, sent as DeepL custom instructions | same |
 | Long results | scroll inside a 300 px area | same |
@@ -106,15 +106,24 @@ GNOME Keyring, the direction label, Free versus Pro endpoint from the key.
   its hint, then the output. 12 px between sections, 6 px between rows; a
   fixed 420 px width. Secondary text fades by opacity, not a fixed colour,
   so it suits light and dark popups.
-- **Three levels (1.5.1).** 1.4.2 made the header, the source and the
-  direction all dim and small, so they read as one block. Now the top row
-  holds a small semibold label (the direction, or the name with no result)
-  and the gear; the source is reading size, muted, with a 2 px bar; the
-  result box stays the strongest. The pill and Copy share the bottom row.
-  Rows of a section are 8 px apart. The bar is its own widget: St.Label
-  paints no CSS border (seen on GNOME 51.1).
-- **EGO hint** "Sends your selection (primary clipboard) to DeepL.": short,
-  and it still names the clipboard, as review 67908.3 asked.
+- **Result first (1.5.1).** 1.4.2 made the header, the source and the
+  direction all dim and small, so they read as one block. 1.5.1 went
+  through three rounds of independent design review. Order: (CTT) a compact
+  accent Translate button on the left edge with its caption under it; the
+  source, muted, with a 2 px quote bar; the direction label with the
+  language chips, right above the result card; the footer with the round
+  gear on the left and Copy on the right. Errors drop the "Error:" prefix
+  for a warning icon on a warm card; an error that one place can fix
+  offers it in the footer (no key and 403: Open Preferences; 456: Open
+  DeepL account). Nothing selected shows a dim icon and one caption, no
+  card. Spacing: 12 px popup padding and between groups, 6 px from a label
+  to its content; every group spans the width, so all edges line up. The
+  bar is its own widget: St.Label paints no CSS border (seen on GNOME
+  51.1). Text sizes are in em so text scaling applies.
+- **EGO hint** "Sends the text you selected (primary clipboard) to DeepL.":
+  one line, and it still names the clipboard, as review 67908.3 asked. The
+  CTT copy button keeps the visible text "Copy to clipboard" for the same
+  review; the main edition says "Copy".
 - **Pill only in writing mode.** A result in the main language does not
   depend on the secondary language, so the pill would only confuse there.
 - **Plus has no Translate button.** While the popup is open the selection

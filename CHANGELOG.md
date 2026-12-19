@@ -8,7 +8,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [1.5.1] - 2026-12-19
 
 ### Changed
-- **Clearer popup.** The header, your source text and the language direction no longer look like one block of grey text. The top row now shows the direction ("English → Spanish") as a small bold label next to the gear, or "Automagic Panel Translator" when there is no result. Your source text sits at reading size with a thin bar on its left. The language pill and the Copy button share one row under the result. Nothing changed in what the extension reads or sends.
+- **Clearer popup.** The popup now leads with the translation and has no title row. Your source text sits on top, muted, with a thin bar on its left. The direction ("English → Spanish") sits right above the result, next to one button per secondary language (ES, FR, DE) when you have two or more; a click translates the shown text into that language, as the old pill did. The gear and the "Copy" button share the bottom row. With nothing selected, the popup shows one short hint instead of an empty box.
+- **Clearer errors.** Errors show a warning icon on a tinted card instead of an "Error:" prefix. When the key is missing or refused, an "Open Preferences" button appears; when your DeepL quota is used up, an "Open DeepL account" button opens your account page in the browser, only when you click it.
+- Nothing changed in what the extension reads or sends.
 
 ## [1.5.0] - 2026-12-18
 
