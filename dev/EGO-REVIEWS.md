@@ -54,3 +54,11 @@ click on a control whose label says so, and does not accept silent copies.
 
 Zips v5 (2026-03-21) and v6 (2026-05-18) were built but never uploaded.
 Juan used the extension locally and stopped the submission.
+
+## 2026-12-19, "Automagic Panel Translator (CTT Edition)" 1.5.1 (1), review 80251
+
+New listing, extension 12412, uploaded by the author as 1.5.1 with
+shell-version 48 to 51. Status: Unreviewed. The author's note on the review
+page answers the three earlier reviews point by point. EGO's own Shexli
+shows only `EGO-A-005` (declared clipboard use, `indicator.js:344` and
+`:470`).
