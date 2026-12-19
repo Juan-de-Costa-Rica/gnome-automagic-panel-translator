@@ -40,9 +40,10 @@ const SHORTCUT_KEY = 'translate-shortcut';
 const PREVIEW_LENGTH = 300;
 const PANEL_ICON = 'automagic-translate-symbolic';
 // Secondary text fades by opacity, not a fixed color, so it suits light and dark popups alike.
-const DIM_OPACITY = 184;
-// Labels fade less than body text, so they read as labels, not as more text.
-const LABEL_OPACITY = 210;
+const DIM_OPACITY = 179;
+// Labels fade less than secondary text, so they read as headings, not as more text.
+const LABEL_OPACITY = 204;
+const EMPTY_ICON_OPACITY = 128;
 const DEEPL_ACCOUNT_URL = 'https://www.deepl.com/your-account';
 // DeepL answers 403 to a wrong key, which only Preferences can fix, and 456 when the quota is used up.
 const ERROR_ACTIONS = {403: 'preferences', 456: 'account'};
@@ -280,7 +281,12 @@ class TranslatorIndicator extends PanelMenu.Button {
             icon_name: 'edit-select-all-symbolic',
             style_class: 'automagic-empty-icon',
             x_align: Clutter.ActorAlign.CENTER,
-        })));
+        }), EMPTY_ICON_OPACITY));
+        this._emptyState.add_child(new St.Label({
+            text: _('Nothing selected'),
+            style_class: 'automagic-empty-heading',
+            x_align: Clutter.ActorAlign.CENTER,
+        }));
         this._emptyCaption = dim(new St.Label({
             style_class: 'automagic-empty-caption',
             x_align: Clutter.ActorAlign.CENTER,
@@ -389,6 +395,11 @@ class TranslatorIndicator extends PanelMenu.Button {
         const [icon, label] = this._copyButton.get_child().get_children();
         label.text = copied ? _('Copied') : this._copyText();
         icon.icon_name = copied ? 'object-select-symbolic' : 'edit-copy-symbolic';
+        // Copied is a state, not a call to act: no fill, a success check; a click copies again.
+        if (copied)
+            this._copyButton.add_style_class_name('automagic-copied');
+        else
+            this._copyButton.remove_style_class_name('automagic-copied');
         this._copyButton.accessible_name = copied ? _('Copied') : _('Copy to clipboard');
     }
 
@@ -690,8 +701,10 @@ class TranslatorIndicator extends PanelMenu.Button {
                 this._languageChips.add_child(chip);
             }
         }
-        for (const chip of this._languageChips.get_children())
+        for (const chip of this._languageChips.get_children()) {
             chip.checked = chip.label === chosen;
+            chip.opacity = chip.checked ? 255 : DIM_OPACITY;
+        }
         this._updateRows();
     }
 

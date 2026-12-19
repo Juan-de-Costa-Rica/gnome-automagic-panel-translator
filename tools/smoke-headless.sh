@@ -99,6 +99,8 @@ unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 dbus-run-session -- bash -c '
   gsettings set org.gnome.shell enabled-extensions "$ENABLED"
   gsettings set org.gnome.shell disable-user-extensions false
+  # Bluefin overrides the accent to slate; stock GNOME is blue, which users mostly see.
+  gsettings set org.gnome.desktop.interface accent-color blue
   gsettings set org.gnome.shell welcome-dialog-last-shown-version "999"
   # A private secret service with an unlocked login keyring, for the key tests.
   mkdir -p "$T/home"

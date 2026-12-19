@@ -44,6 +44,8 @@ unset WAYLAND_DISPLAY DISPLAY DBUS_SESSION_BUS_ADDRESS
 dbus-run-session -- bash -c '
   gsettings set org.gnome.shell enabled-extensions "[\"'"$UUID"'\", \"'"$HELPER"'\"]"
   gsettings set org.gnome.shell disable-user-extensions false
+  # Bluefin overrides the accent to slate; stock GNOME is blue, which users mostly see.
+  gsettings set org.gnome.desktop.interface accent-color blue
   [ -n "$APT_SHOT_SCHEME" ] && gsettings set org.gnome.desktop.interface color-scheme "$APT_SHOT_SCHEME"
   gnome-shell --headless --wayland --no-x11 --virtual-monitor 1280x800 --wayland-display apt-shot >"'"$T"'/shell.log" 2>&1 &
   PID=$!
