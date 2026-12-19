@@ -34,6 +34,8 @@ const PREVIEW_LENGTH = 300;
 const PANEL_ICON = 'automagic-translate-symbolic';
 // Secondary text fades by opacity, not a fixed color, so it suits light and dark popups alike.
 const DIM_OPACITY = 166;
+// The top-row label fades less than body text, so it reads as a label, not as more text.
+const LABEL_OPACITY = 210;
 
 /**
  * Clean a selection before it is shown or sent: drop the object replacement
@@ -59,10 +61,11 @@ function cleanSelection(text) {
  * Fade an actor to mark it as secondary text.
  *
  * @param {Clutter.Actor} actor - the actor to fade
+ * @param {number} [opacity] - 0 to 255, DIM_OPACITY by default
  * @returns {Clutter.Actor} the same actor
  */
-function dim(actor) {
-    actor.opacity = DIM_OPACITY;
+function dim(actor, opacity = DIM_OPACITY) {
+    actor.opacity = opacity;
     return actor;
 }
 
@@ -140,16 +143,23 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * @returns {St.BoxLayout} the title and the Preferences button
+     * Build the top row: the direction of the shown result, or the
+     * extension's name when there is none, and the Preferences button.
+     *
+     * @returns {St.BoxLayout} the top row
      */
     _buildHeader() {
         const header = new St.BoxLayout({style_class: 'automagic-header-box'});
-        header.add_child(dim(new St.Label({
-            text: _('Automagic Panel Translator'),
-            style_class: 'automagic-header-title',
+        const headerLabel = cls => dim(new St.Label({
+            style_class: `automagic-header-label ${cls}`,
             x_expand: true,
             y_align: Clutter.ActorAlign.CENTER,
-        })));
+        }), LABEL_OPACITY);
+        this._titleLabel = headerLabel('automagic-header-title');
+        this._titleLabel.text = _('Automagic Panel Translator');
+        header.add_child(this._titleLabel);
+        this._directionLabel = headerLabel('automagic-direction-label');
+        header.add_child(this._directionLabel);
         const settingsButton = new St.Button({
             style_class: 'automagic-settings-button',
             accessible_name: _('Preferences'),
@@ -192,8 +202,8 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Build the source preview, the direction row with the language pill,
-     * the style-note hint, the result box and the copy button.
+     * Build the source preview, the style-note hint, the result box, and
+     * the bottom row with the language pill and the copy button.
      *
      * @returns {St.BoxLayout} the output section, hidden until _showOutput()
      */
@@ -207,33 +217,13 @@ class TranslatorIndicator extends PanelMenu.Button {
 
         // The CSS max-height on this class makes Pango stop at two lines and ellipsize.
         this._sourceLabel = dim(this._wrappingLabel('', 'automagic-source-text'));
+        // St.Label paints no CSS border, so the bar is a widget of its own; the row shows while the label does.
+        const sourceRow = new St.BoxLayout({style_class: 'automagic-source-row'});
+        sourceRow.add_child(new St.Widget({style_class: 'automagic-source-bar', y_expand: true}));
+        sourceRow.add_child(this._sourceLabel);
+        this._sourceLabel.bind_property('visible', sourceRow, 'visible', GObject.BindingFlags.SYNC_CREATE);
         this._sourceLabel.visible = false;
-        box.add_child(this._sourceLabel);
-
-        this._metaRow = new St.BoxLayout({style_class: 'automagic-meta-row'});
-        this._directionLabel = dim(new St.Label({
-            style_class: 'automagic-direction-label',
-            x_expand: true,
-            y_align: Clutter.ActorAlign.CENTER,
-        }));
-        this._metaRow.add_child(this._directionLabel);
-        this._languageLabel = new St.Label({y_align: Clutter.ActorAlign.CENTER});
-        const languageContent = new St.BoxLayout({style_class: 'automagic-pill-box'});
-        languageContent.add_child(this._languageLabel);
-        languageContent.add_child(new St.Icon({
-            icon_name: 'media-playlist-repeat-symbolic',
-            style_class: 'automagic-small-icon',
-        }));
-        this._languageButton = new St.Button({
-            style_class: 'automagic-pill automagic-lang-button',
-            can_focus: true,
-            x_align: Clutter.ActorAlign.END,
-            y_align: Clutter.ActorAlign.CENTER,
-            child: languageContent,
-        });
-        this._languageButton.connect('clicked', () => this._cycleSecondaryLanguage());
-        this._metaRow.add_child(this._languageButton);
-        box.add_child(this._metaRow);
+        box.add_child(sourceRow);
 
         this._noteHint = dim(this._wrappingLabel('', 'automagic-note-hint'));
         this._noteHint.visible = false;
@@ -257,6 +247,23 @@ class TranslatorIndicator extends PanelMenu.Button {
         scrollView.set_child(scrollBox);
         box.add_child(scrollView);
 
+        this._bottomRow = new St.BoxLayout({style_class: 'automagic-bottom-row'});
+        this._languageLabel = new St.Label({y_align: Clutter.ActorAlign.CENTER});
+        const languageContent = new St.BoxLayout({style_class: 'automagic-pill-box'});
+        languageContent.add_child(this._languageLabel);
+        languageContent.add_child(new St.Icon({
+            icon_name: 'media-playlist-repeat-symbolic',
+            style_class: 'automagic-small-icon',
+        }));
+        this._languageButton = new St.Button({
+            style_class: 'automagic-pill automagic-lang-button',
+            can_focus: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            child: languageContent,
+        });
+        this._languageButton.connect('clicked', () => this._cycleSecondaryLanguage());
+        this._bottomRow.add_child(this._languageButton);
+
         this._copyIcon = new St.Icon({
             icon_name: 'object-select-symbolic',
             style_class: 'automagic-small-icon',
@@ -269,7 +276,9 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._copyButton = new St.Button({
             style_class: 'automagic-pill automagic-copy-button',
             can_focus: true,
+            x_expand: true,
             x_align: Clutter.ActorAlign.END,
+            y_align: Clutter.ActorAlign.CENTER,
             visible: false,
             child: copyContent,
         });
@@ -277,7 +286,8 @@ class TranslatorIndicator extends PanelMenu.Button {
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._resultLabel.text);
             this._setCopied(true);
         });
-        box.add_child(this._copyButton);
+        this._bottomRow.add_child(this._copyButton);
+        box.add_child(this._bottomRow);
         this._setCopied(false);
         return box;
     }
@@ -294,24 +304,27 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Show the output section and the direction row, whose parts each hide
-     * when they have nothing to show.
+     * Show the output section, then show or hide the parts of the top and
+     * bottom rows by what they have to show.
      */
     _showOutput() {
         this._outputBox.visible = true;
-        this._updateMetaRow();
+        this._updateRows();
     }
 
     /**
      * Show the language pill only while the shown result went into a
      * secondary language, or a new request runs after one, and there is
      * another language to cycle to; a result in the main language does not
-     * depend on that choice.
+     * depend on that choice. The top row shows the direction when there is
+     * one, else the extension's name; the bottom row hides when both its
+     * buttons do.
      */
-    _updateMetaRow() {
+    _updateRows() {
         this._languageButton.visible = this._resultInSecondary && this._secondaryLanguages().length > 1;
         this._directionLabel.visible = this._directionLabel.text !== '';
-        this._metaRow.visible = this._directionLabel.visible || this._languageButton.visible;
+        this._titleLabel.visible = !this._directionLabel.visible;
+        this._bottomRow.visible = this._languageButton.visible || this._copyButton.visible;
     }
 
     /**
@@ -495,7 +508,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         const name = getLanguageName(this._secondaryLanguage());
         this._languageLabel.text = name;
         this._languageButton.accessible_name = _('Secondary language: %s').format(name);
-        this._updateMetaRow();
+        this._updateRows();
     }
 
     /**

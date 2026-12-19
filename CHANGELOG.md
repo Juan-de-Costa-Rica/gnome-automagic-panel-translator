@@ -5,6 +5,11 @@ All notable changes to the Automagic Panel Translator extension will be document
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.5.1] - 2026-12-19
+
+### Changed
+- **Clearer popup.** The header, your source text and the language direction no longer look like one block of grey text. The top row now shows the direction ("English → Spanish") as a small bold label next to the gear, or "Automagic Panel Translator" when there is no result. Your source text sits at reading size with a thin bar on its left. The language pill and the Copy button share one row under the result. Nothing changed in what the extension reads or sends.
+
 ## [1.5.0] - 2026-12-18
 
 This edition has a new name: **Automagic Panel Translator (CTT Edition)**. CTT means Click To Translate: it reads your selection and contacts DeepL only when you click "Translate selected text" or press a shortcut you set. It is the edition for extensions.gnome.org (not approved yet). The full edition, which translates as soon as you open the menu, now carries the plain name "Automagic Panel Translator" and lives on the `main` branch. What this edition reads and sends has not changed. 1.5.0 also brings the popup and Preferences work of 1.4.2, which was never released on its own.

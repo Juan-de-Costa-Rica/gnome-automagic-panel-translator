@@ -234,11 +234,15 @@ export default class SmokeHelper extends Extension {
             JSON.stringify(payloads));
         this._check('direction English → Spanish', text('automagic-direction-label') === 'English → Spanish',
             text('automagic-direction-label'));
+        const titleLabel = find(box, byClass('automagic-header-title'));
+        this._check('direction on the top row, in place of the name',
+            find(box, byClass('automagic-direction-label')).mapped && !titleLabel.mapped &&
+            find(box, byClass('automagic-direction-label')).get_parent() === titleLabel.get_parent());
         this._check('result shown', text('automagic-result-label') === '[ES] Hello there, friend',
             text('automagic-result-label'));
-        this._check('result in a secondary language: pill shows Spanish, on the direction row',
+        this._check('result in a secondary language: pill shows Spanish, on the bottom row with Copy',
             pillShows('Spanish') && pill.mapped &&
-            find(box, byClass('automagic-direction-label')).get_parent() === pill.get_parent(), pill.accessible_name);
+            find(box, byClass('automagic-copy-button')).get_parent() === pill.get_parent(), pill.accessible_name);
         settings.set_string('available-languages', 'ES');
         await wait(300);
         this._check('one secondary language: no language pill', !pill.visible);
@@ -321,6 +325,9 @@ export default class SmokeHelper extends Extension {
             text('automagic-result-label') === `Error: DeepL says: ${BAD_TARGET}`,
             text('automagic-result-label'));
         this._check('400 not about the note: no "translated without it" hint', !find(box, byClass('automagic-note-hint')).visible);
+        this._check('error: top row shows the name again, bottom row hidden',
+            find(box, byClass('automagic-header-title')).mapped && !find(box, byClass('automagic-direction-label')).mapped &&
+            !find(box, byClass('automagic-bottom-row')).mapped);
 
         // The note for all languages goes first, with empty notes left out, and a refusal drops both.
         const ALL_NOTE = 'casual, never stiff';
