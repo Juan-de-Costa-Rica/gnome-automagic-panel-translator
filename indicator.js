@@ -110,6 +110,27 @@ function dim(actor, opacity = DIM_OPACITY) {
 }
 
 /**
+ * A scroll view whose height fits its content at the width the content
+ * really gets. St measures the content as if a possible vertical scrollbar
+ * took width, even an overlay one, so a result that fits got sized for one
+ * more wrapped line and showed an empty line at the bottom.
+ */
+const ResultScrollView = GObject.registerClass(
+class ResultScrollView extends St.ScrollView {
+    vfunc_get_preferred_height(forWidth) {
+        const [min, nat] = super.vfunc_get_preferred_height(forWidth);
+        const child = this.get_child();
+        if (forWidth < 0 || !child)
+            return [min, nat];
+        const node = this.get_theme_node();
+        const [, childNat] = child.get_preferred_height(node.adjust_for_width(forWidth));
+        // The theme's own adjustment adds the padding and keeps the CSS max-height.
+        const [, fitted] = node.adjust_preferred_height(0, childNat);
+        return [min, Math.min(nat, fitted)];
+    }
+});
+
+/**
  * Panel button whose popup translates the current text selection on demand.
  */
 export const TranslatorIndicator = GObject.registerClass(
@@ -243,7 +264,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._noteHint.visible = false;
         this._resultGroup.add_child(this._noteHint);
 
-        this._resultCard = new St.ScrollView({
+        this._resultCard = new ResultScrollView({
             style_class: 'automagic-scroll-view',
             x_expand: true,
             overlay_scrollbars: true,
