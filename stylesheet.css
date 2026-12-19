@@ -33,7 +33,10 @@
 }
 
 .button.automagic-translate-button {
-    padding: 6px 14px;
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 6px;
+    font-weight: bold;
     background-color: -st-accent-color;
     color: -st-accent-fg-color;
 }
@@ -45,11 +48,10 @@
     box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.1);
 }
 
-.automagic-hint-label {
-    font-size: 0.8em;
-}
-
-.automagic-note-hint {
+/* Secondary text: 0.9em here, faded to about 70% in indicator.js. */
+.automagic-hint-label,
+.automagic-note-hint,
+.automagic-empty-caption {
     font-size: 0.9em;
 }
 
@@ -76,8 +78,8 @@
 }
 
 .automagic-direction-label {
-    font-weight: 600;
-    font-size: 0.85em;
+    font-weight: bold;
+    font-size: 0.9em;
 }
 
 .automagic-lang-chips {
@@ -90,7 +92,7 @@
 .automagic-lang-chip {
     font-size: 0.85em;
     min-width: 32px;
-    min-height: 24px;
+    min-height: 26px;
     padding: 0 8px;
     border-radius: 6px;
 }
@@ -112,7 +114,12 @@
 }
 
 .automagic-scroll-view.automagic-error {
-    background-color: rgba(246, 97, 81, 0.14);
+    background-color: rgba(224, 27, 36, 0.15);
+}
+
+/* Keeps the overlay scrollbar 4px off the card's edge. */
+.automagic-scroll-view StScrollBar {
+    padding: 4px;
 }
 
 /* The wider right padding keeps the overlay scrollbar off the text. */
@@ -128,16 +135,17 @@
 }
 
 .automagic-empty-state {
-    spacing: 8px;
+    spacing: 6px;
     padding: 12px 0;
 }
 
 .automagic-empty-icon {
-    icon-size: 24px;
+    icon-size: 48px;
+    margin-bottom: 6px;
 }
 
-.automagic-empty-caption {
-    font-size: 0.9em;
+.automagic-empty-heading {
+    font-weight: bold;
 }
 
 .automagic-footer {
@@ -171,4 +179,17 @@
 
 .automagic-button-box {
     spacing: 6px;
+}
+
+.automagic-flat-button.automagic-copied {
+    background-color: transparent;
+}
+
+.automagic-copied .automagic-small-icon {
+    color: #2ec27e;
+}
+
+.automagic-flat-button.automagic-copied:hover,
+.automagic-flat-button.automagic-copied:focus {
+    background-color: rgba(127, 127, 127, 0.25);
 }
