@@ -886,6 +886,8 @@ export default class SmokeHelperMain extends Extension {
             return actor.mapped && w > 0 && x >= bx - 1 && x + w <= bx + bw + 1;
         };
         const fullLabel = label => label && !label.clutter_text.get_layout().is_ellipsized();
+        // The helper polls the shell: each wait must finish before the next check.
+        /* eslint-disable no-await-in-loop */
         for (const factor of [1.25, 1.5]) {
             iface.set_double('text-scaling-factor', factor);
             select('Hello there, friend');
@@ -918,6 +920,7 @@ export default class SmokeHelperMain extends Extension {
                 await this._screenshot(`${this._out}.popup-text-1.5.png`, indicator.menu.actor);
             }
         }
+        /* eslint-enable no-await-in-loop */
         iface.reset('text-scaling-factor');
         settings.set_string('available-languages', savedLanguages);
         await wait(800);
