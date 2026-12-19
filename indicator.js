@@ -333,8 +333,9 @@ class TranslatorIndicator extends PanelMenu.Button {
             accessible_name: _('Preferences'),
             can_focus: true,
             y_align: Clutter.ActorAlign.CENTER,
+            // GNOME 48 and 49 themes have no emblem-system-symbolic; the older gear name stands in.
             child: new St.Icon({
-                icon_name: 'emblem-system-symbolic',
+                gicon: Gio.ThemedIcon.new_from_names(['emblem-system-symbolic', 'preferences-system-symbolic']),
                 style_class: 'automagic-icon',
             }),
         });
