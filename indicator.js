@@ -33,11 +33,14 @@ const SHORTCUT_KEY = 'ctt-translate-shortcut';
 const PREVIEW_LENGTH = 300;
 const PANEL_ICON = 'automagic-translate-symbolic';
 // Secondary text fades by opacity, not a fixed color, so it suits light and dark popups alike.
-const DIM_OPACITY = 166;
+const DIM_OPACITY = 184;
 // Labels fade less than body text, so they read as labels, not as more text.
 const LABEL_OPACITY = 210;
 // The CTT hint fades more than the source text: it explains, it is not content.
 const HINT_OPACITY = 140;
+const DEEPL_ACCOUNT_URL = 'https://www.deepl.com/your-account';
+// DeepL answers 403 to a wrong key, which only Preferences can fix, and 456 when the quota is used up.
+const ERROR_ACTIONS = {403: 'preferences', 456: 'account'};
 
 /**
  * Clean a selection before it is shown or sent: drop the object replacement
@@ -123,22 +126,18 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Build the popup: the top row, the intro (Translate button and hint),
-     * and the output, which stays hidden until the first result or status.
+     * Build the popup: the intro (Translate button and caption), the
+     * output, which stays hidden until the first result or status, and the
+     * footer with the Preferences and copy buttons.
      */
     _buildPopup() {
         const box = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'automagic-translator-box',
         });
-        box.add_child(this._buildHeader());
         box.add_child(this._buildIntro());
         box.add_child(this._buildOutput());
-        // Once a result or an error shows, it leads; the button steps back to a flat one.
-        this._outputBox.connect('notify::visible', () => {
-            this._translateButton.add_style_class_name('automagic-translate-button-quiet');
-            dim(this._translateButton, LABEL_OPACITY);
-        });
+        box.add_child(this._buildFooter());
 
         const item = new PopupMenu.PopupBaseMenuItem({
             reactive: false,
@@ -150,60 +149,36 @@ class TranslatorIndicator extends PanelMenu.Button {
     }
 
     /**
-     * Build the top row: the extension's name and the Preferences button.
-     *
-     * @returns {St.BoxLayout} the top row
-     */
-    _buildHeader() {
-        const header = new St.BoxLayout({style_class: 'automagic-header-box'});
-        header.add_child(dim(new St.Label({
-            text: _('Automagic Panel Translator'),
-            style_class: 'automagic-header-title',
-            x_expand: true,
-            y_align: Clutter.ActorAlign.CENTER,
-        }), LABEL_OPACITY));
-        const settingsButton = new St.Button({
-            style_class: 'automagic-settings-button',
-            accessible_name: _('Preferences'),
-            can_focus: true,
-            y_align: Clutter.ActorAlign.CENTER,
-            child: new St.Icon({
-                icon_name: 'emblem-system-symbolic',
-                style_class: 'automagic-icon',
-            }),
-        });
-        settingsButton.connect('clicked', () => this._openPreferences());
-        header.add_child(settingsButton);
-        return header;
-    }
-
-    /**
-     * @returns {St.BoxLayout} the Translate button and the hint that says
-     *   what a click reads and sends
+     * @returns {St.BoxLayout} the Translate button and the caption that
+     *   says what a click reads and sends
      */
     _buildIntro() {
         const intro = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'automagic-group',
         });
-        this._translateButton = new St.Button({
+        const translateButton = new St.Button({
             label: _('Translate selected text'),
             style_class: 'button automagic-translate-button',
             can_focus: true,
-            x_expand: true,
+            x_align: Clutter.ActorAlign.END,
         });
-        this._translateButton.connect('clicked', () => this._translateSelection());
-        intro.add_child(this._translateButton);
-        intro.add_child(dim(this._wrappingLabel(
-            _('Sends your selection (primary clipboard) to DeepL.'),
-            'automagic-hint-label'), HINT_OPACITY));
+        translateButton.connect('clicked', () => this._translateSelection());
+        intro.add_child(translateButton);
+        const caption = dim(new St.Label({
+            text: _('Sends the text you selected (primary clipboard) to DeepL.'),
+            style_class: 'automagic-hint-label',
+            x_align: Clutter.ActorAlign.END,
+        }), HINT_OPACITY);
+        intro.add_child(caption);
         return intro;
     }
 
     /**
      * Build the output: the source preview; the result group, with the
      * direction row and its language chips, the style-note hint and the
-     * result card; and the footer with the copy or Preferences button.
+     * result card; and the empty state shown in place of the card when
+     * nothing is selected.
      *
      * @returns {St.BoxLayout} the output, hidden until _showOutput()
      */
@@ -225,7 +200,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         this._sourceLabel.visible = false;
         box.add_child(sourceRow);
 
-        const resultGroup = new St.BoxLayout({
+        this._resultGroup = new St.BoxLayout({
             orientation: Clutter.Orientation.VERTICAL,
             style_class: 'automagic-group',
         });
@@ -241,11 +216,11 @@ class TranslatorIndicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
         });
         this._directionRow.add_child(this._languageChips);
-        resultGroup.add_child(this._directionRow);
+        this._resultGroup.add_child(this._directionRow);
 
         this._noteHint = dim(this._wrappingLabel('', 'automagic-note-hint'));
         this._noteHint.visible = false;
-        resultGroup.add_child(this._noteHint);
+        this._resultGroup.add_child(this._noteHint);
 
         this._resultCard = new St.ScrollView({
             style_class: 'automagic-scroll-view',
@@ -274,16 +249,60 @@ class TranslatorIndicator extends PanelMenu.Button {
         resultRow.add_child(this._resultLabel);
         scrollBox.add_child(resultRow);
         this._resultCard.set_child(scrollBox);
-        resultGroup.add_child(this._resultCard);
-        box.add_child(resultGroup);
+        this._resultGroup.add_child(this._resultCard);
+        box.add_child(this._resultGroup);
 
-        this._footer = new St.BoxLayout({style_class: 'automagic-footer'});
+        this._emptyState = new St.BoxLayout({
+            orientation: Clutter.Orientation.VERTICAL,
+            style_class: 'automagic-empty-state',
+            x_expand: true,
+            visible: false,
+        });
+        this._emptyState.add_child(dim(new St.Icon({
+            icon_name: 'edit-select-all-symbolic',
+            style_class: 'automagic-empty-icon',
+            x_align: Clutter.ActorAlign.CENTER,
+        })));
+        this._emptyCaption = dim(new St.Label({
+            style_class: 'automagic-empty-caption',
+            x_align: Clutter.ActorAlign.CENTER,
+        }));
+        this._emptyState.add_child(this._emptyCaption);
+        box.add_child(this._emptyState);
+        return box;
+    }
+
+    /**
+     * Build the footer: the Preferences button on the left, then the
+     * action an error offers, and the copy button on the right.
+     *
+     * @returns {St.BoxLayout} the footer, always shown
+     */
+    _buildFooter() {
+        const footer = new St.BoxLayout({style_class: 'automagic-footer'});
+        const settingsButton = new St.Button({
+            style_class: 'automagic-settings-button',
+            accessible_name: _('Preferences'),
+            can_focus: true,
+            y_align: Clutter.ActorAlign.CENTER,
+            child: new St.Icon({
+                icon_name: 'emblem-system-symbolic',
+                style_class: 'automagic-icon',
+            }),
+        });
+        settingsButton.connect('clicked', () => this._openPreferences());
+        footer.add_child(settingsButton);
+
         this._preferencesAction = this._flatButton('preferences-system-symbolic', _('Open Preferences'));
-        this._preferencesAction.x_expand = true;
-        this._preferencesAction.x_align = Clutter.ActorAlign.START;
-        this._preferencesAction.visible = false;
         this._preferencesAction.connect('clicked', () => this._openPreferences());
-        this._footer.add_child(this._preferencesAction);
+        footer.add_child(this._preferencesAction);
+        this._accountAction = this._flatButton('web-browser-symbolic', _('Open DeepL account'));
+        this._accountAction.connect('clicked', () => {
+            this.menu.close();
+            Gio.AppInfo.launch_default_for_uri(DEEPL_ACCOUNT_URL, global.create_app_launch_context(0, -1));
+        });
+        footer.add_child(this._accountAction);
+        this._setAction(null);
 
         this._copyButton = this._flatButton('edit-copy-symbolic', '');
         this._copyButton.add_style_class_name('automagic-copy-button');
@@ -294,17 +313,15 @@ class TranslatorIndicator extends PanelMenu.Button {
             St.Clipboard.get_default().set_text(St.ClipboardType.CLIPBOARD, this._resultLabel.text);
             this._setCopied(true);
         });
-        this._footer.add_child(this._copyButton);
-        box.add_child(this._footer);
+        footer.add_child(this._copyButton);
         this._setCopied(false);
-        return box;
+        return footer;
     }
 
     /**
      * @param {string} iconName - a symbolic icon name
      * @param {string} text - the button's label
-     * @returns {St.Button} a flat button with an icon and a label; its
-     *   label and icon are its first and second St.Label and St.Icon
+     * @returns {St.Button} a flat button whose child holds an icon, then a label
      */
     _flatButton(iconName, text) {
         const content = new St.BoxLayout({style_class: 'automagic-button-box'});
@@ -317,6 +334,16 @@ class TranslatorIndicator extends PanelMenu.Button {
             y_align: Clutter.ActorAlign.CENTER,
             child: content,
         });
+    }
+
+    /**
+     * Show at most one error action in the footer.
+     *
+     * @param {string|null} action - 'preferences', 'account' or null
+     */
+    _setAction(action) {
+        this._preferencesAction.visible = action === 'preferences';
+        this._accountAction.visible = action === 'account';
     }
 
     /**
@@ -344,7 +371,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         const [icon, label] = this._copyButton.get_child().get_children();
         label.text = copied ? _('Copied') : this._copyText();
         icon.icon_name = copied ? 'object-select-symbolic' : 'edit-copy-symbolic';
-        this._copyButton.accessible_name = label.text;
+        this._copyButton.accessible_name = copied ? _('Copied') : _('Copy to clipboard');
     }
 
     /**
@@ -360,13 +387,12 @@ class TranslatorIndicator extends PanelMenu.Button {
      * secondary language, or a new request runs after one, and there is
      * another language to choose; a result in the main language does not
      * depend on that choice. The direction row hides when it has neither a
-     * direction nor chips; the footer hides when both its buttons do.
+     * direction nor chips.
      */
     _updateRows() {
         this._languageChips.visible = this._resultInSecondary && this._secondaryLanguages().length > 1;
         this._directionLabel.visible = this._directionLabel.text !== '';
         this._directionRow.visible = this._directionLabel.visible || this._languageChips.visible;
-        this._footer.visible = this._copyButton.visible || this._preferencesAction.visible;
     }
 
     /**
@@ -402,7 +428,7 @@ class TranslatorIndicator extends PanelMenu.Button {
                 this._translate(selection, cancellable);
             } else {
                 this._sourceLabel.visible = false;
-                this._showStatus(this._nothingSelectedText());
+                this._showStatus(this._nothingSelectedText(), {empty: true});
             }
         });
     }
@@ -411,7 +437,7 @@ class TranslatorIndicator extends PanelMenu.Button {
      * @returns {string} the status shown when the selection holds no text
      */
     _nothingSelectedText() {
-        return _('No text to translate. Select some text, then click Translate.');
+        return _('Select text, then click Translate.');
     }
 
     /**
@@ -432,7 +458,7 @@ class TranslatorIndicator extends PanelMenu.Button {
         try {
             const translator = await this._getTranslator(cancellable);
             if (!translator) {
-                this._showStatus(_('Set your DeepL API key in Preferences.'), {error: true, offerPreferences: true});
+                this._showStatus(_('Set your DeepL API key in Preferences.'), {error: true, action: 'preferences'});
                 return;
             }
 
@@ -458,14 +484,13 @@ class TranslatorIndicator extends PanelMenu.Button {
             this._resultInSecondary = target !== mainLanguage;
             this._setCopied(false);
             this._copyButton.visible = true;
-            this._preferencesAction.visible = false;
+            this._setAction(null);
             this._showOutput();
         } catch (error) {
             // A cancelled request may fail in other ways too, such as a client replaced after a key change.
             if (cancellable.is_cancelled())
                 return;
-            // DeepL answers 403 to a wrong key, which only Preferences can fix.
-            this._showStatus(error.message, {error: true, offerPreferences: error.status === 403});
+            this._showStatus(error.message, {error: true, action: ERROR_ACTIONS[error.status] ?? null});
         }
     }
 
@@ -504,19 +529,27 @@ class TranslatorIndicator extends PanelMenu.Button {
      * Show a status or error message in place of a result.
      *
      * @param {string} message - the text to show
-     * @param {object} [options] - keepPill: keep the language chips as they
-     *   are, so they do not flicker while a new request runs; error: style
-     *   the message as an error; offerPreferences: show "Open Preferences"
+     * @param {object} [options] - how to show it
+     * @param {boolean} [options.keepPill] - keep the language chips as they
+     *   are, so they do not flicker while a new request runs
+     * @param {boolean} [options.error] - style the message as an error
+     * @param {string|null} [options.action] - the footer action an error
+     *   offers, see _setAction()
+     * @param {boolean} [options.empty] - nothing selected: show the message
+     *   as the empty state, with no card
      */
-    _showStatus(message, {keepPill = false, error = false, offerPreferences = false} = {}) {
+    _showStatus(message, {keepPill = false, error = false, action = null, empty = false} = {}) {
         if (!keepPill)
             this._resultInSecondary = false;
         this._directionLabel.text = '';
         this._noteHint.visible = false;
         this._resultLabel.text = message;
+        this._emptyCaption.text = message;
+        this._resultGroup.visible = !empty;
+        this._emptyState.visible = empty;
         this._setError(error);
         this._copyButton.visible = false;
-        this._preferencesAction.visible = offerPreferences;
+        this._setAction(action);
         this._showOutput();
     }
 

@@ -1,11 +1,13 @@
-/* Automagic Panel Translator: popup styles. An 8px system: 12px between
-   groups (top row, action, source, result, footer), 6px inside a group, one
-   12px inner margin on every side. Secondary text is faded in indicator.js by
-   opacity, and tints are grey or warm with alpha, so these rules hold for
-   light and dark popups alike. The result card is the strongest element. */
+/* Automagic Panel Translator: popup styles. One spacing scale: 12px popup
+   padding, 12px between groups (action, source, result, footer), 6px from a
+   label to its content. Every group spans the full width, so cards, chips
+   and buttons share one left and one right edge. Secondary text is faded in
+   indicator.js by opacity, and tints are grey or warm with alpha, so these
+   rules hold for light and dark popups alike. The result card leads. */
 
+/* The menu's own content padding adds 6px on every side, which makes 12. */
 .popup-menu-item.automagic-menu-item {
-    padding: 12px;
+    padding: 6px;
 }
 
 .automagic-translator-box,
@@ -22,11 +24,6 @@
     spacing: 6px;
 }
 
-.automagic-header-title {
-    font-weight: 600;
-    font-size: 0.85em;
-}
-
 .automagic-icon {
     icon-size: 16px;
 }
@@ -35,34 +32,21 @@
     icon-size: 14px;
 }
 
-/* A round 32px button, like the Quick Settings header. */
-.automagic-settings-button {
-    border-radius: 99px;
-    padding: 8px;
+.button.automagic-translate-button {
+    padding: 6px 14px;
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
 }
 
-.automagic-settings-button:hover,
-.automagic-settings-button:focus,
-.automagic-flat-button:hover,
-.automagic-flat-button:focus,
-.automagic-lang-chip:hover,
-.automagic-lang-chip:focus {
-    background-color: rgba(127, 127, 127, 0.2);
-}
-
-.button.automagic-translate-button-quiet {
-    background-color: transparent;
-    border: 1px solid rgba(127, 127, 127, 0.3);
-    box-shadow: none;
-}
-
-.button.automagic-translate-button-quiet:hover,
-.button.automagic-translate-button-quiet:focus {
-    background-color: rgba(127, 127, 127, 0.15);
+.button.automagic-translate-button:hover,
+.button.automagic-translate-button:focus {
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
+    box-shadow: inset 0 0 0 100px rgba(255, 255, 255, 0.1);
 }
 
 .automagic-hint-label {
-    font-size: 0.85em;
+    font-size: 0.8em;
 }
 
 .automagic-note-hint {
@@ -71,11 +55,11 @@
 
 /* At most two lines: Pango ellipsizes a wrapped label at its allocated height. */
 .automagic-source-text {
-    font-size: 0.95em;
+    font-size: 0.9em;
     max-height: 2.8em;
 }
 
-/* The bar sits on the inner margin; the gap puts the source text on the
+/* The bar sits on the left edge; the gap puts the source text on the
    result card's text edge. */
 .automagic-source-row {
     spacing: 10px;
@@ -105,13 +89,16 @@
 
 .automagic-lang-chip {
     font-size: 0.85em;
-    padding: 2px 8px;
+    min-width: 32px;
+    min-height: 24px;
+    padding: 0 8px;
     border-radius: 6px;
 }
 
 .automagic-lang-chip:checked {
     font-weight: bold;
-    background-color: rgba(127, 127, 127, 0.35);
+    background-color: -st-accent-color;
+    color: -st-accent-fg-color;
 }
 
 /* min-height lives here, not on the label: St lets a CSS min-height replace the
@@ -128,8 +115,9 @@
     background-color: rgba(246, 97, 81, 0.14);
 }
 
+/* The wider right padding keeps the overlay scrollbar off the text. */
 .automagic-result-label {
-    padding: 12px;
+    padding: 12px 20px 12px 12px;
 }
 
 /* The label's own padding gives the gap after the icon. */
@@ -139,14 +127,46 @@
     padding: 13px 0 0 12px;
 }
 
-.automagic-footer {
+.automagic-empty-state {
     spacing: 8px;
+    padding: 12px 0;
 }
 
+.automagic-empty-icon {
+    icon-size: 24px;
+}
+
+.automagic-empty-caption {
+    font-size: 0.9em;
+}
+
+.automagic-footer {
+    spacing: 6px;
+}
+
+/* A round 32px button, like the Quick Settings header. */
+.automagic-settings-button {
+    border-radius: 99px;
+    padding: 8px;
+    background-color: rgba(127, 127, 127, 0.1);
+}
+
+/* Flat buttons keep a faint fill, so their edges line up with the cards. */
 .automagic-flat-button {
     font-size: 0.9em;
-    padding: 4px 10px;
-    border-radius: 8px;
+    min-height: 32px;
+    padding: 0 12px;
+    border-radius: 99px;
+    background-color: rgba(127, 127, 127, 0.1);
+}
+
+.automagic-settings-button:hover,
+.automagic-settings-button:focus,
+.automagic-flat-button:hover,
+.automagic-flat-button:focus,
+.automagic-lang-chip:hover,
+.automagic-lang-chip:focus {
+    background-color: rgba(127, 127, 127, 0.25);
 }
 
 .automagic-button-box {
