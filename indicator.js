@@ -161,14 +161,14 @@ class TranslatorIndicator extends PanelMenu.Button {
             label: _('Translate selected text'),
             style_class: 'button automagic-translate-button',
             can_focus: true,
-            x_align: Clutter.ActorAlign.END,
+            x_align: Clutter.ActorAlign.START,
         });
         translateButton.connect('clicked', () => this._translateSelection());
         intro.add_child(translateButton);
         const caption = dim(new St.Label({
             text: _('Sends the text you selected (primary clipboard) to DeepL.'),
             style_class: 'automagic-hint-label',
-            x_align: Clutter.ActorAlign.END,
+            x_align: Clutter.ActorAlign.START,
         }), HINT_OPACITY);
         intro.add_child(caption);
         return intro;

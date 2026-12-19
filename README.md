@@ -22,7 +22,7 @@ The extension picks the direction for you. Text in another language goes to your
 | Release tags | `v1.5.0` | `ctt-v1.5.0` |
 | Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
 | Shortcut | Super+T | None until you set one |
-| Copy | "Copy to clipboard" button, plus auto-copy per direction (replaces the clipboard; secondary language on by default, main language off) | "Copy to clipboard" button |
+| Copy | "Copy" button, plus auto-copy per direction (replaces the clipboard; secondary language on by default, main language off) | "Copy to clipboard" button |
 | Clipboard fallback | Optional, off by default | No |
 | Style notes | Yes | Yes |
 
@@ -89,7 +89,7 @@ A key that ends in `:fx` uses the Free endpoint (`api-free.deepl.com`). Any othe
 
 - **Read:** the selected text (the primary selection), when you ask for a translation. The main edition can also read the clipboard when nothing is selected, if you turn that on.
 - **Sent:** the text, the target language, the formality and your style notes (the one for all languages and the one for that language) to DeepL over HTTPS. The usage check in preferences asks DeepL for your character count when you click **Check usage**. Nothing else leaves your machine.
-- **Written:** the clipboard, when you click **Copy to clipboard** (the main edition can also auto-copy). Settings go to dconf.
+- **Written:** the clipboard, when you click **Copy** (**Copy to clipboard** in the CTT Edition; the main edition can also auto-copy). Settings go to dconf.
 - **Key:** stored in GNOME Keyring through libsecret. Never in dconf or in a file.
 - No analytics, no telemetry, no update checks.
 
