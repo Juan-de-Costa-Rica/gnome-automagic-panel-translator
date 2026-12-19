@@ -191,11 +191,17 @@ export default class SmokeHelperMain extends Extension {
             button(label).emit('clicked', 1);
             await wait(ms);
         };
-        const pill = find(box, byClass('automagic-lang-button'));
-        const pillShows = name => pill.visible && pill.accessible_name === `Secondary language: ${name}` &&
-            find(pill, a => a instanceof St.Label)?.text === name;
+        // The language chips: one per secondary language, the chosen one checked.
+        const pill = find(box, byClass('automagic-lang-chips'));
+        const chips = () => pill.get_children();
+        const checkedChip = () => chips().find(chip => chip.checked);
+        const pillShows = name => pill.visible && checkedChip()?.accessible_name === name &&
+            chips().filter(chip => chip.checked).length === 1;
+        const output = () => find(box, byClass('automagic-scroll-view'));
+        // Clicks the chip after the checked one, as the 1.5.0 pill cycled.
         const clickPill = async (ms = 1500) => {
-            pill.emit('clicked', 1);
+            const all = chips();
+            all[(all.indexOf(checkedChip()) + 1) % all.length].emit('clicked', 1);
             await wait(ms);
         };
         const translatorBox = find(box, byClass('automagic-translator-box'));
@@ -220,7 +226,9 @@ export default class SmokeHelperMain extends Extension {
             !button('Translate selected text') && !find(box, byClass('automagic-hint-label')));
         this._check('one secondary language (default): no language pill', !pill.visible);
         // The private bus has a fresh, empty secret service.
-        this._check('no key: asks for one', text('automagic-result-label') === 'Set your DeepL API key in Preferences.',
+        this._check('no key: asks for one, as an error, with Open Preferences',
+            text('automagic-result-label') === 'Set your DeepL API key in Preferences.' &&
+            output().has_style_class_name('automagic-error') && button('Open Preferences')?.mapped,
             text('automagic-result-label'));
 
         const keyring = await import(`file://${ext.path}/lib/keyring.js`);
@@ -254,12 +262,11 @@ export default class SmokeHelperMain extends Extension {
             JSON.stringify(payloads));
         this._check('direction Spanish → English', text('automagic-direction-label') === 'Spanish → English',
             text('automagic-direction-label'));
-        const titleLabel = find(box, byClass('automagic-header-title'));
-        this._check('direction on the top row, in place of the name',
-            find(box, byClass('automagic-direction-label')).mapped && !titleLabel.mapped &&
-            find(box, byClass('automagic-direction-label')).get_parent() === titleLabel.get_parent());
+        this._check('direction row right above the result card, name stays on the top row',
+            find(box, byClass('automagic-direction-label')).mapped && find(box, byClass('automagic-header-title')).mapped &&
+            find(box, byClass('automagic-direction-label')).get_parent().get_parent() === output().get_parent());
         this._check('foreign text: no auto-copy by default', writes.length === 0, JSON.stringify(writes));
-        this._check('copy button offered', button('Copy to clipboard')?.mapped);
+        this._check('copy button offered', button('Copy')?.mapped);
         this._check('result in the main language: no language pill', !pill.visible);
         const shortWidth = translatorBox.width;
 
@@ -278,9 +285,10 @@ export default class SmokeHelperMain extends Extension {
         this._check('main-language text: result auto-copied to CLIPBOARD',
             writes.length === 1 && writes[0].type === St.ClipboardType.CLIPBOARD && writes[0].text === '[ES] Hello there, friend',
             JSON.stringify(writes));
-        this._check('result in a secondary language: pill shows Spanish, on the bottom row with Copy',
-            pillShows('Spanish') && pill.mapped &&
-            find(box, byClass('automagic-copy-button')).get_parent() === pill.get_parent(), pill.accessible_name);
+        this._check('result in a secondary language: chips show ES FR with Spanish checked, on the direction row',
+            pillShows('Spanish') && pill.mapped && chips().map(chip => chip.label).join() === 'ES,FR' &&
+            find(box, byClass('automagic-direction-label')).get_parent() === pill.get_parent(),
+            chips().map(chip => `${chip.label}:${chip.checked}`).join());
         settings.set_string('available-languages', 'ES');
         await wait(300);
         this._check('one secondary language: no language pill', !pill.visible);
@@ -320,7 +328,7 @@ export default class SmokeHelperMain extends Extension {
             pillDuringRequest && payloads.at(-1)?.target_lang === 'ES' && payloads.at(-1)?.text[0] === 'Hello slow pill' &&
             text('automagic-result-label') === '[ES] Hello slow pill' && pillShows('Spanish') &&
             text('automagic-direction-label') === 'English → Spanish',
-            `pill=${pillDuringRequest} ${JSON.stringify(payloads.map(p => p.target_lang))} ${text('automagic-result-label')} ${pill.accessible_name}`);
+            `pill=${pillDuringRequest} ${JSON.stringify(payloads.map(p => p.target_lang))} ${text('automagic-result-label')} ${checkedChip()?.accessible_name}`);
         settings.set_string('last-used-language', 'FR');
         await wait(300);
 
@@ -328,8 +336,8 @@ export default class SmokeHelperMain extends Extension {
         await reopen();
         payloads.length = 0;
         await clickPill();
-        this._check('result in the main language: no pill, and a cycle sends nothing',
-            payloads.length === 0 && !pill.visible && pill.accessible_name === 'Secondary language: Spanish',
+        this._check('result in the main language: no chips, and a chip click sends nothing',
+            payloads.length === 0 && !pill.visible && checkedChip()?.accessible_name === 'Spanish',
             JSON.stringify(payloads));
 
         select('');
@@ -345,7 +353,7 @@ export default class SmokeHelperMain extends Extension {
         this._check('empty selection, fallback on: clipboard text sent',
             reads.includes(St.ClipboardType.CLIPBOARD) && payloads.some(p => p.text[0] === 'Bonjour tout le monde'),
             `reads=${JSON.stringify(reads)} ${JSON.stringify(payloads)}`);
-        await click('Copy to clipboard', 500);
+        await click('Copy', 500);
         payloads.length = 0;
         await reopen();
         this._check('fallback skips the result copied with the Copy button',
@@ -366,7 +374,7 @@ export default class SmokeHelperMain extends Extension {
         settings.set_boolean('clipboard-fallback', false);
         this._check('nothing selected: only the result box speaks, no source, direction or copy',
             !find(box, byClass('automagic-source-text')).visible && !find(box, byClass('automagic-direction-label')).visible &&
-            !button('Copy to clipboard')?.visible && !button('Copied')?.visible);
+            !button('Copy')?.visible && !button('Copied')?.visible);
         settings.set_strv('translate-shortcut', []);
         await reopen();
         this._check('nothing selected, no shortcut set: message leaves the shortcut out',
@@ -388,8 +396,9 @@ export default class SmokeHelperMain extends Extension {
             scroll.height > 0 && scroll.height <= 300 * scale + 1, `height=${scroll.height} scale=${scale}`);
         this._check('long result: content taller than view, so it scrolls',
             adjustment.upper > adjustment.page_size + 1, `upper=${adjustment.upper} page=${adjustment.page_size}`);
-        this._check('long result: full text, not ellipsized',
-            label.text === LONG_TEXT && !label.clutter_text.get_layout().is_ellipsized());
+        this._check('long result after an error: full text, not ellipsized, no warning icon',
+            label.text === LONG_TEXT && !label.clutter_text.get_layout().is_ellipsized() &&
+            !find(box, byClass('automagic-error-icon')).visible);
         const source = find(box, byClass('automagic-source-text'));
         const sourceLayout = source.clutter_text.get_layout();
         this._check('source preview: at most 2 lines, ellipsized',
@@ -422,8 +431,9 @@ export default class SmokeHelperMain extends Extension {
         this._check('400 not about the note: not retried, the same note sent once',
             payloads.length === 2 && payloads[1].target_lang === 'DE' && payloads[1].custom_instructions?.[0] === 'note DE',
             JSON.stringify(payloads));
-        this._check('400 not about the note: DeepL message shown',
-            text('automagic-result-label') === `Error: DeepL says: ${BAD_TARGET}`, text('automagic-result-label'));
+        this._check('400 not about the note: DeepL message shown once, with a warning icon',
+            text('automagic-result-label') === `DeepL says: ${BAD_TARGET}` &&
+            find(box, byClass('automagic-error-icon')).mapped, text('automagic-result-label'));
         this._check('400 not about the note: no "translated without it" hint', !find(box, byClass('automagic-note-hint')).visible);
         // The note for all languages goes first, with empty notes left out, and a refusal drops both.
         // Changing only that note must send again: the shown result is not reused.
@@ -841,7 +851,8 @@ export default class SmokeHelperMain extends Extension {
      */
     _checkIcons() {
         const theme = new St.IconTheme();
-        for (const name of ['preferences-system-symbolic', 'media-playlist-repeat-symbolic', 'object-select-symbolic'])
+        for (const name of ['emblem-system-symbolic', 'preferences-system-symbolic', 'edit-copy-symbolic',
+            'object-select-symbolic', 'dialog-warning-symbolic'])
             this._check(`theme has icon ${name}`, theme.lookup_icon(name, 16, 0) !== null);
     }
 
@@ -898,15 +909,16 @@ export default class SmokeHelperMain extends Extension {
             // Let the shell apply the new font size before the popup opens.
             await wait(800);
             await reopen(2000);
-            const pillButton = byCls('automagic-lang-button');
+            // The last chip is the rightmost, the first to leave the popup if the row grew too wide.
+            const pillButton = byCls('automagic-lang-chips').get_children().at(-1);
             const copyButton = byCls('automagic-copy-button');
             const source = byCls('automagic-source-text');
             const labels = [byCls('automagic-direction-label'),
                 find(pillButton, a => a instanceof St.Label), find(copyButton, a => a instanceof St.Label)];
             const sourceLines = source.clutter_text.get_layout().get_line_count();
-            this._check(`text scaling ${factor}: direction, pill and copy labels not cut off`,
+            this._check(`text scaling ${factor}: direction, chip and copy labels not cut off`,
                 labels.every(fullLabel), labels.map(l => `${l?.text}:${fullLabel(l)}`).join(' | '));
-            this._check(`text scaling ${factor}: pill and copy button inside the popup`,
+            this._check(`text scaling ${factor}: last chip and copy button inside the popup`,
                 inside(pillButton) && inside(copyButton), `pill=${inside(pillButton)} copy=${inside(copyButton)} box=${translatorBox.width}`);
             const shortScaled = translatorBox.width;
             select(LONG_TEXT);

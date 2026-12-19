@@ -1,45 +1,70 @@
-/* Automagic Panel Translator: popup styles. One rhythm: 12px between sections,
-   8px between rows of a section. Secondary text is faded in indicator.js by
-   opacity, so these rules hold for light and dark popups alike. Three levels:
-   a small semibold label on the top row, the muted source with a bar, and
-   the result box, which stays the strongest. */
+/* Automagic Panel Translator: popup styles. An 8px system: 12px between
+   groups (top row, action, source, result, footer), 6px inside a group, one
+   12px inner margin on every side. Secondary text is faded in indicator.js by
+   opacity, and tints are grey or warm with alpha, so these rules hold for
+   light and dark popups alike. The result card is the strongest element. */
 
 .popup-menu-item.automagic-menu-item {
-    padding: 6px 12px 10px 12px;
+    padding: 12px;
+}
+
+.automagic-translator-box,
+.automagic-output {
+    spacing: 12px;
 }
 
 /* A fixed width keeps the popup the same size whatever the text. */
 .automagic-translator-box {
     width: 420px;
-    spacing: 12px;
 }
 
-.automagic-section {
-    spacing: 8px;
+.automagic-group {
+    spacing: 6px;
 }
 
-.automagic-header-label {
+.automagic-header-title {
     font-weight: 600;
     font-size: 0.85em;
+}
+
+.automagic-icon {
+    icon-size: 16px;
 }
 
 .automagic-small-icon {
     icon-size: 14px;
 }
 
+/* A round 32px button, like the Quick Settings header. */
 .automagic-settings-button {
     border-radius: 99px;
-    padding: 5px;
+    padding: 8px;
 }
 
 .automagic-settings-button:hover,
 .automagic-settings-button:focus,
-.automagic-pill:hover,
-.automagic-pill:focus {
-    background-color: rgba(127, 127, 127, 0.25);
+.automagic-flat-button:hover,
+.automagic-flat-button:focus,
+.automagic-lang-chip:hover,
+.automagic-lang-chip:focus {
+    background-color: rgba(127, 127, 127, 0.2);
 }
 
-.automagic-hint-label,
+.button.automagic-translate-button-quiet {
+    background-color: transparent;
+    border: 1px solid rgba(127, 127, 127, 0.3);
+    box-shadow: none;
+}
+
+.button.automagic-translate-button-quiet:hover,
+.button.automagic-translate-button-quiet:focus {
+    background-color: rgba(127, 127, 127, 0.15);
+}
+
+.automagic-hint-label {
+    font-size: 0.85em;
+}
+
 .automagic-note-hint {
     font-size: 0.9em;
 }
@@ -50,29 +75,43 @@
     max-height: 2.8em;
 }
 
+/* The bar sits on the inner margin; the gap puts the source text on the
+   result card's text edge. */
 .automagic-source-row {
-    spacing: 8px;
+    spacing: 10px;
 }
 
 .automagic-source-bar {
     width: 2px;
     border-radius: 1px;
-    background-color: rgba(127, 127, 127, 0.5);
+    background-color: rgba(127, 127, 127, 0.75);
 }
 
-.automagic-bottom-row {
+.automagic-direction-row {
     spacing: 8px;
 }
 
-.automagic-pill {
-    font-size: 0.9em;
-    padding: 3px 10px;
-    border-radius: 99px;
-    background-color: rgba(127, 127, 127, 0.12);
+.automagic-direction-label {
+    font-weight: 600;
+    font-size: 0.85em;
 }
 
-.automagic-pill-box {
-    spacing: 6px;
+.automagic-lang-chips {
+    spacing: 2px;
+    padding: 2px;
+    border-radius: 8px;
+    background-color: rgba(127, 127, 127, 0.1);
+}
+
+.automagic-lang-chip {
+    font-size: 0.85em;
+    padding: 2px 8px;
+    border-radius: 6px;
+}
+
+.automagic-lang-chip:checked {
+    font-weight: bold;
+    background-color: rgba(127, 127, 127, 0.35);
 }
 
 /* min-height lives here, not on the label: St lets a CSS min-height replace the
@@ -85,6 +124,31 @@
     border-radius: 8px;
 }
 
+.automagic-scroll-view.automagic-error {
+    background-color: rgba(246, 97, 81, 0.14);
+}
+
 .automagic-result-label {
-    padding: 8px 10px;
+    padding: 12px;
+}
+
+/* The label's own padding gives the gap after the icon. */
+.automagic-error-icon {
+    icon-size: 16px;
+    color: #f66151;
+    padding: 13px 0 0 12px;
+}
+
+.automagic-footer {
+    spacing: 8px;
+}
+
+.automagic-flat-button {
+    font-size: 0.9em;
+    padding: 4px 10px;
+    border-radius: 8px;
+}
+
+.automagic-button-box {
+    spacing: 6px;
 }
