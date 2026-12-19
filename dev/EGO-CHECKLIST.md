@@ -44,11 +44,11 @@ From the gjs-guide git history (`World/javascript/gjs-guide`):
 | 65941.1 no `gschemas.compiled` | `tools/package.sh` never adds it and asserts it is absent |
 | 65941.2 no objects in global scope (`lib/keyring.js`) | `lib/keyring.js:19-20` holds a string and a plain object; the `Secret.Schema` is built per call, `lib/keyring.js:28` |
 | 65941.3 copyright notice for code from another extension | `lib/keyring.js:1-6` names Andy Holmes and GSConnect, GPL-2.0-or-later |
-| 65941.4 no clipboard read or send on menu open | the menu has no open handler; reads happen only at `indicator.js:469`, called from the button (`indicator.js:192`) and the user's shortcut (`indicator.js:460`). Smoke check "opening the menu reads nothing" |
+| 65941.4 no clipboard read or send on menu open | the menu has no open handler; reads happen only at `indicator.js:470`, called from the button (`indicator.js:192`) and the user's shortcut (`indicator.js:461`). Smoke check "opening the menu reads nothing" |
 | 65941.5 how users know the button uses their clipboard | button "Translate selected text" (`indicator.js:186`) and the caption under it, "Translates your current selection (primary clipboard) with DeepL." (`indicator.js:195`), shown until the first answer; the metadata description says the same |
 | 67908.1 mention the clipboard in the description | `metadata.json` description, first paragraph and "Clipboard:" bullet |
-| 67908.2 data sent without user knowledge | no auto-copy and no auto-translate; a send needs the click or the user-set shortcut. A language chip only changes the target and sends nothing (`indicator.js:681`). "Open DeepL account", shown only on a quota error, opens the account page in the browser on click and sends no data (`indicator.js:334`); smoke check "cycle changes the language, reads and sends nothing" |
-| 67908.3 label must say it uses the clipboard | same as 65941.5; the result label is no longer clickable, copy is a "Copy to clipboard" button (`indicator.js:339`, write at `indicator.js:343`) |
+| 67908.2 data sent without user knowledge | no auto-copy and no auto-translate; a send needs the click or the user-set shortcut. A language chip only changes the target and sends nothing (`indicator.js:682`). "Open DeepL account", shown only on a quota error, opens the account page in the browser on click and sends no data (`indicator.js:335`); smoke check "cycle changes the language, reads and sends nothing" |
+| 67908.3 label must say it uses the clipboard | same as 65941.5; the result label is no longer clickable, copy is a "Copy to clipboard" button (`indicator.js:340`, write at `indicator.js:344`) |
 
 ## Rules
 
@@ -87,8 +87,8 @@ From the gjs-guide git history (`World/javascript/gjs-guide`):
 |---|---|
 | No needless try/catch | only around `*_finish()` calls and the DeepL and keyring promises, where errors are real |
 | No needless checks | `?.` only where the value can be null: `extension.js:32` (guideline example), `indicator.js:143` (no request yet), DeepL JSON |
-| No destroyed flags | stale async work is dropped by `Gio.Cancellable` (`indicator.js:471`, `indicator.js:538`, `indicator.js:569`) |
-| Icons, not emojis | `St.Icon` for the panel and gear; no emoji; the "→" in the direction label is text. The panel icon is our own symbolic SVG, `icons/automagic-translate-symbolic.svg` (original art, filled paths only so the shell recolors it), loaded with `Gio.icon_new_for_string` from the extension folder (`indicator.js`, `PANEL_ICON`). EGO allows bundled icons. The other icons are the theme's: `emblem-system-symbolic` (gear), `preferences-system-symbolic` (Open Preferences), `edit-copy-symbolic` and `object-select-symbolic` (Copy, Copied), `dialog-warning-symbolic` (errors), `send-to-symbolic` (Open DeepL account) and `input-mouse-symbolic` (nothing selected); the smoke test checks each resolves on GNOME 48 to 51 |
+| No destroyed flags | stale async work is dropped by `Gio.Cancellable` (`indicator.js:472`, `indicator.js:539`, `indicator.js:570`) |
+| Icons, not emojis | `St.Icon` for the panel and gear; no emoji; the "→" in the direction label is text. The panel icon is our own symbolic SVG, `icons/automagic-translate-symbolic.svg` (original art, filled paths only so the shell recolors it), loaded with `Gio.icon_new_for_string` from the extension folder (`indicator.js`, `PANEL_ICON`). EGO allows bundled icons. The other icons are the theme's: `emblem-system-symbolic` (gear; `preferences-system-symbolic` where the theme lacks it, as on GNOME 48 and 49), `preferences-system-symbolic` (Open Preferences), `edit-copy-symbolic` and `object-select-symbolic` (Copy, Copied), `dialog-warning-symbolic` (errors), `send-to-symbolic` (Open DeepL account) and `input-mouse-symbolic` (nothing selected); the smoke test checks each resolves on GNOME 48 to 51 |
 | Lines under 200 characters | longest shipped line is 140 |
 | No trivial comments | comments only state a why |
 | Process isolation | `lib/` is shared and imports neither toolkit; `indicator.js` is shell only; `prefs.js` is prefs only |
