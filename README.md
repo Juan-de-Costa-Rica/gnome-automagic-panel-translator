@@ -17,7 +17,7 @@ The extension picks the direction for you. Text in another language goes to your
 |---|---|---|
 | Status | **Available now**, GitHub zip | Coming to extensions.gnome.org (not approved yet). GitHub zip meanwhile |
 | ID | `automagic-panel-translator@juan-de-costa-rica` | `automagic-panel-translator-ctt@juan-de-costa-rica` |
-| Release tags | `v1.5.0` | `ctt-v1.5.0` |
+| Release tags | `v1.5.1` | `ctt-v1.5.1` |
 | Open the popup | Reads the selection and translates at once | Shows a "Translate selected text" button. Reads nothing |
 | Shortcut | Super+T | None until you set one |
 | Copy | "Copy" button, plus auto-copy per direction (replaces the clipboard; secondary language on by default, main language off) | "Copy to clipboard" button |
@@ -45,11 +45,11 @@ You need GNOME Shell 48, 49, 50 or 51, and a DeepL API key (see below).
 
 **From a release zip (both editions are available now):** copy the block for your edition. Step 1 downloads and installs the zip. Log out and back in (Wayland) so GNOME Shell finds the new extension. Step 2 enables it and opens Preferences. Then paste your DeepL key in Preferences.
 
-Automagic Panel Translator ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.5.0)):
+Automagic Panel Translator ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/v1.5.1)):
 
 ```bash
-curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.5.0/automagic-panel-translator@juan-de-costa-rica.v1.5.0.zip
-gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.5.0.zip
+curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/v1.5.1/automagic-panel-translator@juan-de-costa-rica.v1.5.1.zip
+gnome-extensions install --force automagic-panel-translator@juan-de-costa-rica.v1.5.1.zip
 ```
 
 Log out and back in (Wayland). Then copy this:
@@ -60,11 +60,11 @@ gnome-extensions prefs automagic-panel-translator@juan-de-costa-rica
 # paste your DeepL key in the window that opens
 ```
 
-CTT Edition ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/ctt-v1.5.0)):
+CTT Edition ([release page](https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/tag/ctt-v1.5.1)):
 
 ```bash
-curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/ctt-v1.5.0/automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.0.zip
-gnome-extensions install --force automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.0.zip
+curl -LO https://github.com/Juan-de-Costa-Rica/gnome-automagic-panel-translator/releases/download/ctt-v1.5.1/automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.1.zip
+gnome-extensions install --force automagic-panel-translator-ctt@juan-de-costa-rica.v1.5.1.zip
 ```
 
 Log out and back in (Wayland). Then copy this:
